@@ -1,6 +1,8 @@
 extends RefCounted
 class_name WorldGenerator
 
+const GenesisSpatial = preload("res://scripts/core/genesis_spatial.gd")
+
 const CHANNEL_DEPTH: float = 1.65
 const WATER_CLEARANCE: float = 0.16
 const MIN_DRAINAGE_THRESHOLD: float = 13.0
@@ -10,6 +12,21 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
     var world_size: float = float(config.get("world_size", 256.0))
     var resolution: int = int(config.get("resolution", 128))
     var vegetation_attempts: int = int(config.get("vegetation_attempts", 4200))
+    var spatial = config.get("spatial")
+
+    if not spatial is GenesisSpatial or not spatial.is_valid():
+        push_error("WorldGenerator requires a valid GenesisSpatial contract.")
+        return {}
+
+    var cell_size: Vector2 = spatial.get_cell_size_xz_m()
+    if (
+        spatial.cells_xz != Vector2i(resolution, resolution)
+        or not is_equal_approx(spatial.world_size_xz_m.x, world_size)
+        or not is_equal_approx(spatial.world_size_xz_m.y, world_size)
+        or not is_equal_approx(cell_size.x, cell_size.y)
+    ):
+        push_error("M002.1 currently requires a square, uniform spatial grid.")
+        return {}
 
     var terrain_noise := FastNoiseLite.new()
     terrain_noise.seed = seed_value
@@ -31,9 +48,9 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
     moisture_noise.frequency = 0.009
     moisture_noise.fractal_octaves = 3
 
-    var hydro := _calculate_hydrology(world_size, resolution, terrain_noise, detail_noise)
+    var hydro := _calculate_hydrology(spatial, terrain_noise, detail_noise)
     var terrain_mesh := _build_terrain_mesh(
-        world_size, resolution, terrain_noise, detail_noise, moisture_noise, hydro
+        spatial, terrain_noise, detail_noise, moisture_noise, hydro
     )
 
     var terrain_instance := MeshInstance3D.new()
@@ -53,9 +70,9 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
     body.add_child(collision)
     parent.add_child(body)
 
-    var river_cells := _create_river_network(parent, world_size, resolution, hydro)
+    var river_cells := _create_river_network(parent, spatial, hydro)
     var tree_count := _populate_trees(
-        parent, world_size, vegetation_attempts, seed_value,
+        parent, spatial, vegetation_attempts, seed_value,
         terrain_noise, detail_noise, moisture_noise, hydro
     )
 
@@ -82,15 +99,14 @@ static func _base_height(
 
 
 static func _calculate_hydrology(
-    world_size: float,
-    resolution: int,
+    spatial: GenesisSpatial,
     terrain_noise: FastNoiseLite,
     detail_noise: FastNoiseLite
 ) -> Dictionary:
+    var resolution: int = spatial.cells_xz.x
     var side := resolution + 1
     var count := side * side
-    var half := world_size * 0.5
-    var step := world_size / float(resolution)
+    var half := spatial.world_size_xz_m.x * 0.5
 
     var heights := PackedFloat32Array()
     var accumulation := PackedFloat32Array()
@@ -101,8 +117,9 @@ static func _calculate_hydrology(
 
     for z in range(side):
         for x in range(side):
-            var wx := -half + float(x) * step
-            var wz := -half + float(z) * step
+            var world_position: Vector2 = spatial.vertex_to_world(Vector2i(x, z))
+            var wx := world_position.x
+            var wz := world_position.y
             var idx := z * side + x
             heights[idx] = _base_height(wx, wz, half, terrain_noise, detail_noise)
             accumulation[idx] = 1.0
@@ -199,16 +216,15 @@ static func _cell_bed_height(x: int, z: int, hydro: Dictionary) -> float:
 
 
 static func _build_terrain_mesh(
-    world_size: float,
-    resolution: int,
+    spatial: GenesisSpatial,
     terrain_noise: FastNoiseLite,
     detail_noise: FastNoiseLite,
     moisture_noise: FastNoiseLite,
     hydro: Dictionary
 ) -> ArrayMesh:
+    var resolution: int = spatial.cells_xz.x
     var side := resolution + 1
-    var half := world_size * 0.5
-    var step := world_size / float(resolution)
+    var half := spatial.world_size_xz_m.x * 0.5
 
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
@@ -222,8 +238,9 @@ static func _build_terrain_mesh(
     for z in range(side):
         for x in range(side):
             var idx := z * side + x
-            var wx := -half + float(x) * step
-            var wz := -half + float(z) * step
+            var world_position: Vector2 = spatial.vertex_to_world(Vector2i(x, z))
+            var wx := world_position.x
+            var wz := world_position.y
             var original_h: float = heights[idx]
             var influence := _river_strength_at_vertex(x, z, hydro)
             var carved_h := original_h - CHANNEL_DEPTH * influence
@@ -283,16 +300,15 @@ static func _build_terrain_mesh(
 
 static func _create_river_network(
     parent: Node3D,
-    world_size: float,
-    resolution: int,
+    spatial: GenesisSpatial,
     hydro: Dictionary
 ) -> int:
+    var resolution: int = spatial.cells_xz.x
     var side: int = int(hydro["side"])
     var mask: PackedByteArray = hydro["river_mask"]
     var accumulation: PackedFloat32Array = hydro["accumulation"]
     var downstream: PackedInt32Array = hydro["downstream"]
-    var half := world_size * 0.5
-    var step := world_size / float(resolution)
+    var cell_size: Vector2 = spatial.get_cell_size_xz_m()
 
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
@@ -312,16 +328,17 @@ static func _create_river_network(
 
             var tx := target % side
             var tz := int(target / side)
-            var sx_world := -half + (float(x) + 0.5) * step
-            var sz_world := -half + (float(z) + 0.5) * step
-            var tx_world := -half + float(tx) * step
-            var tz_world := -half + float(tz) * step
+            var source_position: Vector2 = spatial.cell_to_world_center(Vector2i(x, z))
+            var target_position: Vector2 = spatial.vertex_to_world(Vector2i(tx, tz))
 
-            # The downstream grid node is a vertex; offset it to the center of
-            # its containing cell when possible to keep a continuous channel.
+            # Preserve M002.1: use the target cell center when it exists.
             if tx < resolution and tz < resolution:
-                tx_world = -half + (float(tx) + 0.5) * step
-                tz_world = -half + (float(tz) + 0.5) * step
+                target_position = spatial.cell_to_world_center(Vector2i(tx, tz))
+
+            var sx_world := source_position.x
+            var sz_world := source_position.y
+            var tx_world := target_position.x
+            var tz_world := target_position.y
 
             var direction := Vector2(tx_world - sx_world, tz_world - sz_world)
             if direction.length_squared() < 0.0001:
@@ -337,7 +354,7 @@ static func _create_river_network(
             var target_y := target_bed + WATER_CLEARANCE
 
             var flow := maxf(float(accumulation[source]), float(accumulation[target]))
-            var half_width := step * clampf(0.055 + sqrt(flow) * 0.012, 0.075, 0.27)
+            var half_width := cell_size.x * clampf(0.055 + sqrt(flow) * 0.012, 0.075, 0.27)
 
             var side_vec := perpendicular * half_width
             var p0 := Vector3(sx_world + side_vec.x, source_y, sz_world + side_vec.y)
@@ -383,16 +400,16 @@ static func _create_river_network(
 static func _near_river(
     world_x: float,
     world_z: float,
-    world_size: float,
-    resolution: int,
+    spatial: GenesisSpatial,
     hydro: Dictionary
 ) -> bool:
-    var half := world_size * 0.5
     var side: int = int(hydro["side"])
     var mask: PackedByteArray = hydro["river_mask"]
-    var step := world_size / float(resolution)
-    var gx := int(floor((world_x + half) / step))
-    var gz := int(floor((world_z + half) / step))
+    var grid_position := spatial.world_to_vertex_floor(Vector2(world_x, world_z))
+    if grid_position == GenesisSpatial.INVALID_INDEX:
+        return false
+    var gx := grid_position.x
+    var gz := grid_position.y
     for oz in range(-1, 2):
         for ox in range(-1, 2):
             var cx := gx + ox
@@ -406,7 +423,7 @@ static func _near_river(
 
 static func _populate_trees(
     parent: Node3D,
-    world_size: float,
+    spatial: GenesisSpatial,
     attempts: int,
     seed_value: int,
     terrain_noise: FastNoiseLite,
@@ -438,13 +455,14 @@ static func _populate_trees(
     crown_mesh.material = crown_material
 
     var positions: Array[Dictionary] = []
-    var half := world_size * 0.5
-    var resolution := int(hydro["side"]) - 1
+    var half := spatial.world_size_xz_m.x * 0.5
+    var world_min: Vector2 = spatial.world_origin_xz_m
+    var world_max: Vector2 = spatial.get_world_max_xz_m()
 
     for _i in range(attempts):
-        var x := rng.randf_range(-half, half)
-        var z := rng.randf_range(-half, half)
-        if _near_river(x, z, world_size, resolution, hydro):
+        var x := rng.randf_range(world_min.x, world_max.x)
+        var z := rng.randf_range(world_min.y, world_max.y)
+        if _near_river(x, z, spatial, hydro):
             continue
 
         var height := _base_height(x, z, half, terrain_noise, detail_noise)

@@ -1,6 +1,7 @@
 extends Node3D
 
 const WorldGenerator = preload("res://scripts/world_generator.gd")
+const GenesisSpatial = preload("res://scripts/core/genesis_spatial.gd")
 
 @export var world_size: float = 256.0
 @export_range(32, 512, 1) var terrain_resolution: int = 128
@@ -155,13 +156,21 @@ func _generate_world(seed_value: int) -> void:
     status_label.text = "Generating terrain and vegetation..."
     var started := Time.get_ticks_usec()
 
+    var half_world := world_size * 0.5
+    var spatial = GenesisSpatial.new(
+        Vector2(-half_world, -half_world),
+        Vector2(world_size, world_size),
+        Vector2i(terrain_resolution, terrain_resolution)
+    )
+
     var result: Dictionary = WorldGenerator.generate(
         world_root,
         seed_value,
         {
             "world_size": world_size,
             "resolution": terrain_resolution,
-            "vegetation_attempts": vegetation_attempts
+            "vegetation_attempts": vegetation_attempts,
+            "spatial": spatial
         }
     )
 

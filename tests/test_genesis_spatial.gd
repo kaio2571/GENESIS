@@ -15,6 +15,7 @@ func _run_tests() -> void:
     _test_world_to_cell()
     _test_vertex_and_inverse_conversions()
     _test_rectangular_world()
+    _test_anisotropic_grid()
     _test_invalid_inputs()
 
     print("")
@@ -126,6 +127,28 @@ func _test_rectangular_world() -> void:
     _check(
         spatial.world_to_vertex(Vector2(30.0, 40.0)) == Vector2i(20, 10),
         "rectangular maximum maps to final vertex"
+    )
+
+
+func _test_anisotropic_grid() -> void:
+    var spatial = Spatial.new(
+        Vector2(-10.0, 20.0),
+        Vector2(40.0, 40.0),
+        Vector2i(20, 10)
+    )
+    var position := Vector2(-6.8, 26.4)
+
+    _check(
+        spatial.get_cell_size_xz_m().is_equal_approx(Vector2(2.0, 4.0)),
+        "anisotropic grid preserves independent X/Z spacing"
+    )
+    _check(
+        spatial.world_to_vertex_floor(position) == Vector2i(1, 1),
+        "floor conversion selects lower grid vertex"
+    )
+    _check(
+        spatial.world_to_vertex(position) == Vector2i(2, 2),
+        "nearest conversion remains distinct from floor conversion"
     )
 
 

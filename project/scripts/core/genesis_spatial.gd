@@ -66,6 +66,22 @@ func contains_world_position(world_xz_m: Vector2) -> bool:
     )
 
 
+## Returns the grid vertex at or immediately below the world position.
+## Preserves floor-based indexing used by legacy grid consumers.
+## The maximum world boundary maps to the final vertex.
+func world_to_vertex_floor(world_xz_m: Vector2) -> Vector2i:
+    if not contains_world_position(world_xz_m):
+        return INVALID_INDEX
+
+    var cell_size := get_cell_size_xz_m()
+    var local_position := world_xz_m - world_origin_xz_m
+
+    return Vector2i(
+        clampi(floori(local_position.x / cell_size.x), 0, cells_xz.x),
+        clampi(floori(local_position.y / cell_size.y), 0, cells_xz.y)
+    )
+
+
 ## Returns the containing cell. The maximum world boundary maps to the
 ## final cell. Returns INVALID_INDEX when outside the world.
 func world_to_cell(world_xz_m: Vector2) -> Vector2i:

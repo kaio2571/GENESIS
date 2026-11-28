@@ -98,3 +98,69 @@ configurations, or platforms.
 - M002.1 retains its observed output for the reference configuration.
 - Future generators can reuse the spatial contract.
 - Broader grid support requires separate algorithmic validation.
+
+## ADR-002: Pipeline de Execução Contínua
+
+**Status:** Aceita
+
+**Contexto:** O desenvolvimento estava excessivamente fragmentado em comandos e ciclos manuais, mesmo quando as etapas seguintes eram previsíveis e poderiam ser executadas no mesmo fluxo.
+
+**Decisão:** Adotar o Pipeline de Execução Contínua (PEC), com inspeção, implementação, validação, correção limitada, avanço automático e relatório consolidado.
+
+**Regras fundamentais:**
+- Um único orquestrador deve conduzir todas as etapas seguras de uma entrega.
+- Testes devem produzir relatório consolidado, priorizando falhas e avisos relevantes.
+- O pipeline só avança quando os critérios obrigatórios forem aprovados.
+- Correções automáticas limitam-se a duas rodadas por entrega.
+- Falhas desconhecidas ou arquiteturais interrompem o fluxo.
+- Commits, pushes e publicações continuam sujeitos à autorização explícita.
+
+**Consequências:** Menos fragmentação e intervenção manual, com preservação de rastreabilidade, integridade do repositório e rigor de validação.
+
+
+## ADR-003: Baseline determinístico SEED_V1
+
+**Status:** Aceita — validação automatizada aprovada.
+
+**Contexto:** A introdução do `GenesisSeed` estabeleceu domínios
+independentes e determinísticos para terreno, detalhes, umidade e vegetação.
+Os resultados não devem ser confundidos com os valores históricos do M002.1,
+cuja referência foi produzida antes dessa mudança.
+
+**Decisão:**
+
+- Manter `tests/BASELINE_SEED_V1.json` como referência mensurável da
+  configuração registrada.
+- Manter `tests/BASELINE_SEED_V1.md` como relatório legível do baseline.
+- Calcular fingerprints de troncos e copas a partir das transformações
+  determinísticas produzidas pelo gerador.
+- Não utilizar `MultiMesh.get_instance_transform()` como fonte de verdade
+  em testes headless: o RenderingServer headless não garantiu a leitura
+  dos transforms nos testes realizados.
+- Disponibilizar arrays de transformações somente quando
+  `capture_generation_data` estiver habilitado.
+- Preservar a geração gráfica e a sequência de aleatoriedade,
+  independentemente da captura.
+
+**Referência validada:**
+
+- Seed principal: `20261128`.
+- Seed alternativa: `20261129`.
+- Árvores: `1103`.
+- Células fluviais: `668`.
+- Vértices do terreno: `16641`.
+- Triângulos do terreno: `32768`.
+- Algoritmo: `SEED_V1`.
+- Testes PEC: `120 passed`, `0 failed`, `0 warnings`.
+
+Os fingerprints e tempos medidos estão registrados em
+`tests/BASELINE_SEED_V1.json` e `tests/BASELINE_SEED_V1.md`.
+
+**Consequências:**
+
+- A referência histórica M002.1 permanece preservada.
+- A referência SEED_V1 passa a ter identidade e metodologia próprias.
+- Testes headless não dependem da leitura gráfica do RenderingServer.
+- A captura de dados não exige armazenamento de arrays na geração normal.
+- Fingerprints representam evidência para a configuração registrada,
+  não prova universal de equivalência entre plataformas ou configurações.

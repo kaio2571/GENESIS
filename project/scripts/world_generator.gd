@@ -2,6 +2,8 @@ extends RefCounted
 class_name WorldGenerator
 
 const GenesisSpatial = preload("res://scripts/core/genesis_spatial.gd")
+const GenesisSeed = preload("res://scripts/core/genesis_seed.gd")
+const GenesisTerrain = preload("res://scripts/geography/genesis_terrain.gd")
 
 const CHANNEL_DEPTH: float = 1.65
 const WATER_CLEARANCE: float = 0.16
@@ -28,8 +30,22 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
         push_error("M002.1 currently requires a square, uniform spatial grid.")
         return {}
 
+    var terrain_seed = GenesisSeed.derive_noise_seed(seed_value, "terrain")
+    var detail_seed = GenesisSeed.derive_noise_seed(seed_value, "detail")
+    var moisture_seed = GenesisSeed.derive_noise_seed(seed_value, "moisture")
+    var vegetation_seed: int = GenesisSeed.derive_seed(seed_value, "vegetation")
+
+    if (
+        terrain_seed == null
+        or detail_seed == null
+        or moisture_seed == null
+        or vegetation_seed == GenesisSeed.INVALID_SEED
+    ):
+        push_error("WorldGenerator could not derive valid independent seeds.")
+        return {}
+
     var terrain_noise := FastNoiseLite.new()
-    terrain_noise.seed = seed_value
+    terrain_noise.seed = int(terrain_seed)
     terrain_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
     terrain_noise.frequency = 0.012
     terrain_noise.fractal_octaves = 5
@@ -37,18 +53,25 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
     terrain_noise.fractal_gain = 0.48
 
     var detail_noise := FastNoiseLite.new()
-    detail_noise.seed = seed_value + 104729
+    detail_noise.seed = int(detail_seed)
     detail_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
     detail_noise.frequency = 0.045
     detail_noise.fractal_octaves = 3
 
     var moisture_noise := FastNoiseLite.new()
-    moisture_noise.seed = seed_value + 7919
+    moisture_noise.seed = int(moisture_seed)
     moisture_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
     moisture_noise.frequency = 0.009
     moisture_noise.fractal_octaves = 3
 
     var hydro := _calculate_hydrology(spatial, terrain_noise, detail_noise)
+    var terrain_analysis: Dictionary = GenesisTerrain.analyze(
+        spatial, hydro["heights"]
+    )
+    if not bool(terrain_analysis.get("ok", false)):
+        push_error("WorldGenerator could not analyze terrain gradients.")
+        return {}
+
     var terrain_mesh := _build_terrain_mesh(
         spatial, terrain_noise, detail_noise, moisture_noise, hydro
     )
@@ -71,18 +94,31 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
     parent.add_child(body)
 
     var river_cells := _create_river_network(parent, spatial, hydro)
-    var tree_count := _populate_trees(
-        parent, spatial, vegetation_attempts, seed_value,
-        terrain_noise, detail_noise, moisture_noise, hydro
+    var capture_generation_data := bool(
+        config.get("capture_generation_data", false)
     )
 
-    return {
-        "tree_count": tree_count,
+    var vegetation_data := _populate_trees(
+        parent, spatial, vegetation_attempts, vegetation_seed,
+        terrain_noise, detail_noise, moisture_noise, hydro,
+        terrain_analysis, capture_generation_data
+    )
+
+    var result := {
+        "tree_count": vegetation_data["tree_count"],
         "river_cells": river_cells,
         "terrain_vertices": (resolution + 1) * (resolution + 1),
         "terrain_triangles": resolution * resolution * 2,
         "drainage_threshold": hydro["threshold"]
     }
+
+    if capture_generation_data:
+        result["vegetation_data"] = {
+            "trunk_transforms": vegetation_data["trunk_transforms"],
+            "canopy_transforms": vegetation_data["canopy_transforms"]
+        }
+
+    return result
 
 
 static func _base_height(
@@ -421,6 +457,56 @@ static func _near_river(
     return false
 
 
+static func _sample_terrain_gradient(
+    world_xz: Vector2,
+    spatial: GenesisSpatial,
+    analysis: Dictionary
+) -> Vector2:
+    if not spatial.contains_world_position(world_xz):
+        return Vector2(INF, INF)
+
+    var spacing: Vector2 = spatial.get_cell_size_xz_m()
+    var local_position: Vector2 = world_xz - spatial.world_origin_xz_m
+
+    var grid_x := clampf(
+        local_position.x / spacing.x,
+        0.0,
+        float(spatial.cells_xz.x)
+    )
+    var grid_z := clampf(
+        local_position.y / spacing.y,
+        0.0,
+        float(spatial.cells_xz.y)
+    )
+
+    var x0 := floori(grid_x)
+    var z0 := floori(grid_z)
+    var x1 := mini(x0 + 1, spatial.cells_xz.x)
+    var z1 := mini(z0 + 1, spatial.cells_xz.y)
+
+    var tx := grid_x - float(x0)
+    var tz := grid_z - float(z0)
+    var width := spatial.cells_xz.x + 1
+
+    var gradient_x: PackedFloat32Array = analysis["gradient_x"]
+    var gradient_z: PackedFloat32Array = analysis["gradient_z"]
+
+    var i00 := z0 * width + x0
+    var i10 := z0 * width + x1
+    var i01 := z1 * width + x0
+    var i11 := z1 * width + x1
+
+    var gx0 := lerpf(gradient_x[i00], gradient_x[i10], tx)
+    var gx1 := lerpf(gradient_x[i01], gradient_x[i11], tx)
+    var gz0 := lerpf(gradient_z[i00], gradient_z[i10], tx)
+    var gz1 := lerpf(gradient_z[i01], gradient_z[i11], tx)
+
+    return Vector2(
+        lerpf(gx0, gx1, tz),
+        lerpf(gz0, gz1, tz)
+    )
+
+
 static func _populate_trees(
     parent: Node3D,
     spatial: GenesisSpatial,
@@ -429,8 +515,10 @@ static func _populate_trees(
     terrain_noise: FastNoiseLite,
     detail_noise: FastNoiseLite,
     moisture_noise: FastNoiseLite,
-    hydro: Dictionary
-) -> int:
+    hydro: Dictionary,
+    terrain_analysis: Dictionary,
+    capture_generation_data: bool
+) -> Dictionary:
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_value
 
@@ -469,9 +557,10 @@ static func _populate_trees(
         if height < -2.0 or height > 8.0:
             continue
 
-        var dx := _base_height(x + 1.0, z, half, terrain_noise, detail_noise) - height
-        var dz := _base_height(x, z + 1.0, half, terrain_noise, detail_noise) - height
-        if Vector2(dx, dz).length() > 1.45:
+        var gradient := _sample_terrain_gradient(
+            Vector2(x, z), spatial, terrain_analysis
+        )
+        if gradient.length() > 1.45:
             continue
 
         var moisture := moisture_noise.get_noise_2d(x, z)
@@ -496,18 +585,30 @@ static func _populate_trees(
     crown_multi.mesh = crown_mesh
     crown_multi.instance_count = positions.size()
 
+    var trunk_transforms: Array[Transform3D] = []
+    var canopy_transforms: Array[Transform3D] = []
+
     for i in range(positions.size()):
         var item: Dictionary = positions[i]
         var scale_value: float = float(item["scale"])
         var ground := Vector3(float(item["x"]), float(item["y"]), float(item["z"]))
         var trunk_basis := Basis.from_scale(Vector3.ONE * scale_value)
-        trunk_multi.set_instance_transform(
-            i, Transform3D(trunk_basis, ground + Vector3(0.0, 1.1 * scale_value, 0.0))
+        var trunk_transform := Transform3D(
+            trunk_basis,
+            ground + Vector3(0.0, 1.1 * scale_value, 0.0)
         )
+        if capture_generation_data:
+            trunk_transforms.append(trunk_transform)
+        trunk_multi.set_instance_transform(i, trunk_transform)
+
         var crown_basis := Basis.from_scale(Vector3(1.35, 1.65, 1.35) * scale_value)
-        crown_multi.set_instance_transform(
-            i, Transform3D(crown_basis, ground + Vector3(0.0, 2.75 * scale_value, 0.0))
+        var canopy_transform := Transform3D(
+            crown_basis,
+            ground + Vector3(0.0, 2.75 * scale_value, 0.0)
         )
+        if capture_generation_data:
+            canopy_transforms.append(canopy_transform)
+        crown_multi.set_instance_transform(i, canopy_transform)
 
     var trunks := MultiMeshInstance3D.new()
     trunks.name = "TreeTrunks"
@@ -519,4 +620,10 @@ static func _populate_trees(
     crowns.multimesh = crown_multi
     parent.add_child(crowns)
 
-    return positions.size()
+    var result := {"tree_count": positions.size()}
+
+    if capture_generation_data:
+        result["trunk_transforms"] = trunk_transforms
+        result["canopy_transforms"] = canopy_transforms
+
+    return result

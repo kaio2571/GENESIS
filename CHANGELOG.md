@@ -21,8 +21,7 @@ Notable changes to GENESIS are documented here.
 - M002.1 remains restricted to square, uniform grids.
 - Existing procedural noise, seed handling, D8 drainage, river geometry,
   vegetation randomization, and generation parameters were preserved.
-- Reference seed `20261128` produced matching counts and fingerprints before
-  and after integration.
+- Historical M002.1 reference seed `20261128` retained matching counts and fingerprints across the Phase 1.2 spatial integration. This comparison predates the independent `SEED_V1` algorithm.
 
 ### Validation
 - GenesisSpatial: 25 passed.
@@ -30,3 +29,11 @@ Notable changes to GENESIS are documented here.
 - GenesisPhysics: 5 passed.
 - Headless project startup: passed.
 - `git diff --check`: passed.
+
+## Processo de desenvolvimento — Pipeline de Execução Contínua
+
+- Formalizado o PEC como procedimento obrigatório de desenvolvimento.
+- Estabelecida a execução orquestrada de inspeção, implementação, validação, correção e avanço automático.
+- Padronizada a saída dos testes para apresentar falhas e relatório consolidado, sem despejar aprovações individuais.
+- Definidos limites de correção, critérios de interrupção e proteção contra alterações destrutivas.
+- Mantida a autorização explícita para commits, pushes e publicações.

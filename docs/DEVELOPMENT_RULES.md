@@ -78,3 +78,66 @@ At each phase transition:
 
 A phase is not complete merely because code exists; its acceptance criteria
 must be validated and its work consolidated.
+
+## Pipeline de Execução Contínua (PEC)
+
+**Status: obrigatório para todas as etapas de desenvolvimento.**
+
+O desenvolvimento deve ser conduzido por um único pipeline orquestrado, reduzindo comandos manuais, fragmentação de tarefas e ciclos desnecessários de interação.
+
+### Fluxo obrigatório
+
+1. **Inspeção:** verificar estado Git, arquivos, dependências, alterações existentes e critérios de aceitação.
+2. **Planejamento:** definir escopo, operações, testes e condições de interrupção.
+3. **Implementação:** executar as alterações previstas de forma controlada.
+4. **Validação:** executar todas as verificações pertinentes à entrega.
+5. **Correção:** corrigir falhas conhecidas e seguras, respeitando o limite de duas rodadas de correção.
+6. **Avanço:** se todos os critérios forem aprovados, executar automaticamente a próxima etapa prevista no mesmo pipeline.
+7. **Consolidação:** atualizar documentação e apresentar relatório final.
+
+### Execução e apresentação dos resultados
+
+- Preferir um único bloco orquestrador por entrega, em vez de vários blocos manuais fragmentados.
+- Encadear automaticamente as etapas independentes e previamente definidas.
+- Não solicitar intervenção do usuário entre etapas que possam ser executadas com segurança.
+- Capturar a saída dos testes e apresentar somente falhas, avisos relevantes e informações necessárias ao diagnóstico.
+- Não imprimir individualmente cada aprovação de teste.
+- Preservar os logs completos quando forem necessários para auditoria ou reprodução.
+- Ao final, apresentar totais de testes aprovados, falhas, avisos, etapas concluídas e etapas pendentes.
+- Diferenciar claramente testes executados, testes ignorados e verificações não realizadas.
+- Nunca declarar aprovação quando uma verificação obrigatória não foi executada.
+
+### Critérios de interrupção
+
+O pipeline deve parar quando ocorrer:
+
+- Falha em critério obrigatório de aceitação.
+- Erro desconhecido ou de impacto arquitetural.
+- Alteração inesperada em arquivos ou estado Git.
+- Dependência indisponível que impeça uma validação necessária.
+- Risco de perda ou sobrescrita de trabalho existente.
+
+Correções automáticas são permitidas somente quando a causa é compreendida, a solução é delimitada e os efeitos podem ser validados. Máximo de duas rodadas de correção por entrega; depois disso, interromper e apresentar diagnóstico.
+
+### Integridade e autorização
+
+- Nunca ocultar, ignorar ou converter erros em aprovações.
+- Não sobrescrever alterações preexistentes sem inspeção e proteção.
+- Não executar operações destrutivas sem justificativa e proteção recuperável.
+- Não realizar commit, push ou publicação automaticamente sem autorização explícita.
+- Não avançar para uma fase seguinte quando os critérios da fase atual não estiverem satisfeitos.
+- Não reabrir etapas aprovadas sem defeito reproduzível, falha de validação ou requisito essencial não cumprido.
+
+### Relatório final obrigatório
+
+O relatório deve conter, no mínimo:
+
+- Resultado geral: SUCCESS ou FAILED.
+- Testes aprovados e reprovados.
+- Avisos relevantes.
+- Etapas concluídas e pendentes.
+- Arquivos modificados.
+- Estado Git.
+- Próxima etapa autorizada ou motivo da interrupção.
+
+**Princípio:** automatizar a sequência, não automatizar cegamente as decisões. O pipeline deve reduzir trabalho manual sem comprometer rastreabilidade, integridade ou rigor técnico.

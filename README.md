@@ -1,13 +1,13 @@
 # GENESIS
 ### Living Ecosystems — A World Without a Blueprint
 
-**GENESIS is an experimental 3D procedural ecosystem simulator focused on the emergence, interaction, adaptation, and evolution of living environments.**
+**GENESIS is a 3D procedural living-ecosystem simulator that integrates ecological simulation with exploration, investigation, restoration, and experimentation.**
 
-Rather than manually designing every detail of a world, GENESIS aims to establish a persistent computational environment in which geographical, physical, biological, and ecological processes interact. Terrain shapes water flow; water and climate constrain life; organisms transform their surroundings; and inherited variation allows populations to respond to changing conditions.
+The player takes the role of an **Ecological Guardian**: studying ecosystems, diagnosing environmental changes, and making deliberate interventions while geography, water, climate, organisms, and evolutionary processes continue to interact.
 
-> **The world is not simply generated. It develops.**
+> **The world is not simply generated. It develops — and the player learns to influence it.**
 
-GENESIS is an independent research-driven game project. Its long-term ambition is to make ecological complexity emerge from interconnected processes instead of relying entirely on hand-authored scenarios.
+The official concept, gameplay loop, design pillars, vertical-slice target, and ten development phases are defined in [the Game Design Definition](docs/GAME_DESIGN_DEFINITION.md).
 
 ---
 

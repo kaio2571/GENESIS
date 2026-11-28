@@ -9,6 +9,14 @@ The player takes the role of an **Ecological Guardian**: studying ecosystems, di
 
 The official concept, gameplay loop, design pillars, vertical-slice target, and ten development phases are defined in [the Game Design Definition](docs/GAME_DESIGN_DEFINITION.md).
 
+Core engineering references:
+- [Documentation index](docs/README.md)
+- [Physical scale and units standard](docs/SCALE_STANDARD_v1.md)
+- [Architecture, algorithms, and delivery optimization research](docs/GENESIS_ARCHITECTURE_OPTIMIZATION.md)
+- [Autonomous execution policy](docs/AUTONOMOUS_EXECUTION_POLICY.md)
+- [Scripting and terminal execution guidelines](docs/SCRIPTING_GUIDELINES.md)
+
+
 ---
 
 ## Vision and scientific foundations

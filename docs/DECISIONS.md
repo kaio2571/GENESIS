@@ -229,3 +229,36 @@ A validação comprova os contratos e cenários cobertos pelos testes; não
 constitui prova universal para toda configuração, escala ou condição física.
 
 A especificação completa está em `docs/GENESIS_ENVIRONMENT_V0_1.md`.
+
+## ADR-005 — Geometria procedural de árvores v0.1
+
+**Status:** Implementação em branch; validação local pendente.
+
+### Contexto
+
+A representação anterior utilizava um cilindro de baixa segmentação para o tronco e uma esfera para a copa. Embora eficiente, produzia silhuetas repetitivas e não representava ramificações visíveis.
+
+### Decisão
+
+Introduzir `GenesisTreeGenerator` como gerador independente de malhas compartilhadas:
+- tronco afilado;
+- cinco ramificações primárias;
+- duas ramificações secundárias por ramo primário;
+- treze agrupamentos de folhagem de baixa segmentação;
+- geração determinística por semente.
+
+A integração mantém os nós `TreeTrunks` e `TreeCanopies`, os dois lotes `MultiMesh` e a sequência RNG usada para posicionar árvores. Não altera os arquivos de baseline.
+
+### Limitações
+
+A versão não implementa ainda colonização espacial completa, perfis de espécies, crescimento biológico, raízes, vento ou LOD. Todas as instâncias compartilham a mesma geometria-base nesta versão.
+
+### Critérios de aceitação
+
+- testes de geometria e determinismo aprovados;
+- fingerprints de transformação SEED_V1 preservados;
+- regressão completa aprovada;
+- inspeção visual no Godot;
+- comparação de desempenho em condições equivalentes.
+
+A especificação está em `docs/GENESIS_TREE_GENERATOR_V0_1.md`.

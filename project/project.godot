@@ -23,6 +23,15 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 
+[physics]
+
+3d/default_gravity=9.80665
+3d/default_gravity_vector=Vector3(0, -1, 0)
+
+[physics/common]
+
+physics_ticks_per_second=60
+
 [rendering]
 
 environment/defaults/default_clear_color=Color(0.45, 0.62, 0.78, 1)

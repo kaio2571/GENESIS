@@ -1,0 +1,7 @@
+subsystem,quantity,canonical_unit,current_value_or_rule,spatial_or_temporal_resolution,status,notes
+world,extent_x,m,256,prototype,defined,initial map width
+world,extent_z,m,256,prototype,defined,initial map depth
+terrain,cell_spacing,m,2,128x128 cells,defined,129x129 vertices
+physics,timestep,s,1/60,60 Hz,target,verify project physics settings
+ecology,base_timestep,s,1,initial base tick,proposed,subsystems may use slower schedules
+hydrology,flow_accumulation,cells,raw D8 cell count,terrain grid,legacy,convert to contributing area m2 for resolution-independent comparisons

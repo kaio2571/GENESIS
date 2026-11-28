@@ -1,0 +1,9 @@
+# Godot generated cache
+/project/.godot/
+/project/.import/
+
+# Temporary files
+*.tmp
+
+# Local recovery archives
+/backups/

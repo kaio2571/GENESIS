@@ -5,6 +5,18 @@ Notable changes to GENESIS are documented here.
 ## [Unreleased]
 
 ### Added
+- `GenesisTreeGenerator` v0.1: deterministic tapered trunk, branching structure, and clustered foliage meshes.
+- Procedural tree geometry regression tests and world-generation integration assertions.
+
+### Changed
+- `WorldGenerator` retains the existing deterministic tree placement and MultiMesh batches while replacing the cylinder/sphere tree geometry.
+- Existing tree node names and captured root transforms remain compatible.
+
+### Validation status
+- Automated and in-engine validation pending on the local Godot 4.7.2 runtime.
+- Existing SEED_V1 baseline files were not modified.
+
+### Added
 - `GenesisSpatial.world_to_vertex_floor()` for legacy floor-based grid lookup.
 - Anisotropic-grid tests for independent X/Z cell spacing.
 - Shared spatial contract integration in `main.gd` and `WorldGenerator`.

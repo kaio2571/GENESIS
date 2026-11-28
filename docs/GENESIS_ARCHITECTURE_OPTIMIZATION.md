@@ -205,8 +205,8 @@ Verificar estado do repositório, alterações locais, arquivos, contratos, depe
 ### Etapa 2 — Especificação
 Definir problema, escopo, requisitos, contratos, critérios de aceitação, riscos e plano de validação.
 
-### Etapa 3 — Planejamento paralelo
-Dividir em frentes independentes: modelagem matemática, arquitetura/contratos, implementação, testes e documentação. Paralelizar apenas tarefas sem dependências conflitantes. Implementações dependentes de decisões matemáticas aguardam sua estabilização.
+### Etapa 3 — Planejamento paralelo e integração sequencial
+Dividir a análise em frentes independentes: modelagem matemática, arquitetura/contratos, desenho de testes, pesquisa e documentação. Essas atividades podem avançar em paralelo quando não houver dependências conflitantes. A implementação no repositório segue o fluxo oficial Main First: uma unidade de código por vez, integrada e validada na branch principal antes da próxima. Não executar alterações concorrentes sobre os mesmos arquivos. Implementações dependentes de decisões matemáticas aguardam sua estabilização.
 
 ### Etapa 4 — Implementação incremental
 Mudanças pequenas e rastreáveis, compatibilidade preservada, testes criados junto com o código e sem misturar refatorações não relacionadas.

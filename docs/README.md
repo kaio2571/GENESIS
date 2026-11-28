@@ -7,6 +7,7 @@ This directory contains the project's normative standards, design baseline, arch
 - [Game Design Definition](GAME_DESIGN_DEFINITION.md) — official concept, player role, gameplay loop, design pillars, vertical slice, and roadmap.
 - [Scale and Units Standard v1.0](SCALE_STANDARD_v1.md) — normative physical units, spatial/temporal scales, grid conventions, and migration requirements.
 - [GenesisEnvironment v0.1](GENESIS_ENVIRONMENT_V0_1.md) — environmental initialization, temperature field, precipitation forcing, units, provenance, integration contract, and limitations.
+- [GenesisTreeGenerator v0.1](GENESIS_TREE_GENERATOR_V0_1.md) — deterministic trunk, branch and foliage-cluster geometry, integration, validation requirements, and known limitations.
 
 ## Architecture and implementation
 

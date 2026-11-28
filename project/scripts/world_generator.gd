@@ -5,6 +5,7 @@ const GenesisSpatial = preload("res://scripts/core/genesis_spatial.gd")
 const GenesisSeed = preload("res://scripts/core/genesis_seed.gd")
 const GenesisTerrain = preload("res://scripts/geography/genesis_terrain.gd")
 const GenesisEnvironment = preload("res://scripts/environment/genesis_environment.gd")
+const GenesisTreeGenerator = preload("res://scripts/vegetation/genesis_tree_generator.gd")
 
 const CHANNEL_DEPTH: float = 1.65
 const WATER_CLEARANCE: float = 0.16
@@ -557,25 +558,17 @@ static func _populate_trees(
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_value
 
-    var trunk_mesh := CylinderMesh.new()
-    trunk_mesh.top_radius = 0.13
-    trunk_mesh.bottom_radius = 0.20
-    trunk_mesh.height = 2.2
-    trunk_mesh.radial_segments = 7
+    var tree_meshes: Dictionary = GenesisTreeGenerator.build_meshes(seed_value)
+    var trunk_mesh: Mesh = tree_meshes["trunk_and_branches"]
+    var crown_mesh: Mesh = tree_meshes["foliage_clusters"]
+
     var trunk_material := StandardMaterial3D.new()
     trunk_material.albedo_color = Color(0.20, 0.12, 0.07)
     trunk_material.roughness = 1.0
-    trunk_mesh.material = trunk_material
 
-    var crown_mesh := SphereMesh.new()
-    crown_mesh.radius = 1.0
-    crown_mesh.height = 2.0
-    crown_mesh.radial_segments = 8
-    crown_mesh.rings = 5
     var crown_material := StandardMaterial3D.new()
     crown_material.albedo_color = Color(0.12, 0.27, 0.11)
     crown_material.roughness = 0.95
-    crown_mesh.material = crown_material
 
     var positions: Array[Dictionary] = []
     var half := spatial.world_size_xz_m.x * 0.5
@@ -648,11 +641,13 @@ static func _populate_trees(
     var trunks := MultiMeshInstance3D.new()
     trunks.name = "TreeTrunks"
     trunks.multimesh = trunk_multi
+    trunks.material_override = trunk_material
     parent.add_child(trunks)
 
     var crowns := MultiMeshInstance3D.new()
     crowns.name = "TreeCanopies"
     crowns.multimesh = crown_multi
+    crowns.material_override = crown_material
     parent.add_child(crowns)
 
     var result := {"tree_count": positions.size()}

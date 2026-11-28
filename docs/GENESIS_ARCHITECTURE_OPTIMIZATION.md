@@ -315,23 +315,32 @@ Sem benefício comprovado, manter a solução mais simples.
 - Testes seletivos podem omitir regressões se o grafo de dependências estiver incompleto.
 - A infraestrutura de engenharia não deve consumir recursos desproporcionais ao desenvolvimento do jogo.
 
-## 13. Referências acadêmicas
+## 13. Referências acadêmicas verificadas
 
-As referências abaixo foram identificadas no levantamento bibliográfico que motivou este documento. Resultados quantitativos devem ser interpretados apenas dentro dos benchmarks e condições originais.
+Os metadados bibliográficos abaixo foram conferidos em páginas de editoras, anais, repositórios institucionais ou registros DOI. Os resultados quantitativos citados no texto pertencem aos experimentos originais e não constituem previsões de desempenho para GENESIS.
 
-1. Mizutani, W. K.; Daros, V. K.; Kon, F. (2021). *Software Architecture for Digital Game Mechanics: A Systematic Literature Review*. Entertainment Computing, 38, 100421.
-2. (2022). *Evaluating the performance of object-oriented and data-oriented design with multi-threading in game development*. Estudo comparativo de desempenho.
-3. (2025). *Run-time Performance Comparison of Sparse-set and Archetype Entity-Component Systems*. Estudo comparativo de ECS.
-4. (2025). *SyDRA: An approach to understand game engine architecture*. Estudo de recuperação e compreensão arquitetural.
-5. Ostrowski, M.; Aroudj, S. (2013). *Automated Regression Testing within Video Game Development*.
-6. (2019). *The role of Sprint planning and feedback in game development projects*. Estudo de campo sobre planejamento e qualidade.
-7. (2017). *Speeding up the simulation of population spread models*. Estudo de refinamento adaptativo de malha.
-8. Farrokhi Maleki, M.; Zhao, R. (2024). *Procedural Content Generation in Games: A Survey with Insights on Emerging LLM Integration*. AAAI.
-9. Erdweg, S.; Lichter, M.; Weiel, M. (2015). *A sound and optimal incremental build system with dynamic dependencies*. OOPSLA.
-10. (2026). *Comparative Analysis of Data-Oriented Design Performance in Game Engines: A Case Study of Unity and Godot*. Estudo comparativo envolvendo Godot 4.
+1. **Mizutani, W. K.; Daros, V. K.; Kon, F. (2021).** *Software Architecture for Digital Game Mechanics: A Systematic Literature Review*. Entertainment Computing, 38, 100421. [https://doi.org/10.1016/j.entcom.2021.100421](https://doi.org/10.1016/j.entcom.2021.100421).
 
-**Nota bibliográfica:** antes de publicação acadêmica formal, completar autores, DOI, volume, páginas e URLs persistentes de todas as entradas. Os títulos e anos acima refletem o levantamento, mas não substituem conferência bibliográfica final.
+2. **Wingqvist, D.; Wickström, F.; Memeti, S. (2022).** *Evaluating the performance of object-oriented and data-oriented design with multi-threading in game development*. 2022 IEEE Games, Entertainment, Media Conference (GEM), pp. 1–6. [https://doi.org/10.1109/GEM56474.2022.10017610](https://doi.org/10.1109/GEM56474.2022.10017610).
 
+3. **Cox, L.; Williams, B.; Vickers, J.; Ward, D.; Headleand, C. (2025).** *Run-time Performance Comparison of Sparse-set and Archetype Entity-Component Systems*. Computer Graphics and Visual Computing (CGVC 2025), The Eurographics Association. [https://doi.org/10.2312/cgvc.20251224](https://doi.org/10.2312/cgvc.20251224).
+
+4. **Ullmann, G. C.; Guéhéneuc, Y.-G.; Petrillo, F.; Anquetil, N.; Politowski, C. (2025).** *SyDRA: An approach to understand game engine architecture*. Entertainment Computing, 52, 100832. [https://doi.org/10.1016/j.entcom.2024.100832](https://doi.org/10.1016/j.entcom.2024.100832).
+
+5. **Ostrowski, M.; Aroudj, S. (2013).** *Automated Regression Testing within Video Game Development*. GSTF Journal on Computing, 3, article 10. [https://doi.org/10.7603/s40601-013-0010-4](https://doi.org/10.7603/s40601-013-0010-4).
+
+6. **Liu, J.-W.; Ho, C.-Y.; Chang, J. Y. T.; Tsai, J. C. A. (2019).** *The role of Sprint planning and feedback in game development projects: Implications for game quality*. Journal of Systems and Software, 154, 79–91. [https://doi.org/10.1016/j.jss.2019.04.057](https://doi.org/10.1016/j.jss.2019.04.057).
+
+7. **Gilbert, M. A.; White, S. M.; Bullock, J. M.; Gaffney, E. A. (2017).** *Speeding up the simulation of population spread models*. Methods in Ecology and Evolution, 8(4), 501–510. [https://doi.org/10.1111/2041-210X.12684](https://doi.org/10.1111/2041-210X.12684).
+
+8. **Farrokhi Maleki, M.; Zhao, R. (2024).** *Procedural Content Generation in Games: A Survey with Insights on Emerging LLM Integration*. Proceedings of the Twentieth AAAI Conference on Artificial Intelligence and Interactive Digital Entertainment (AIIDE 2024), 20(1), 167–178. [https://doi.org/10.1609/aiide.v20i1.31877](https://doi.org/10.1609/aiide.v20i1.31877).
+
+9. **Erdweg, S.; Lichter, M.; Weiel, M. (2015).** *A Sound and Optimal Incremental Build System with Dynamic Dependencies*. Proceedings of the 2015 ACM SIGPLAN International Conference on Object-Oriented Programming, Systems, Languages, and Applications (OOPSLA), pp. 89–106. [https://doi.org/10.1145/2814270.2814316](https://doi.org/10.1145/2814270.2814316).
+
+10. **Autores não confirmados nos metadados consultados (2026).** *Comparative Analysis of Data-Oriented Design Performance in Game Engines: A Case Study of Unity and Godot*. 2026 11th International Conference on Computer Science and Engineering (UBMK). DOI informado pela IEEE: [https://doi.org/10.1109/UBMK71847.2026.11745143](https://doi.org/10.1109/UBMK71847.2026.11745143). A lista de autores deve ser completada quando o registro bibliográfico integral estiver disponível.
+
+**Nota de integridade bibliográfica:** as referências 1–9 possuem autoria, veículo e DOI identificados nas fontes consultadas. Para a referência 10, não inferimos nomes ausentes. Antes de reutilizar os resultados em publicação acadêmica externa, conferir a versão final do artigo, eventuais correções e os metadados completos da IEEE.
+  
 ## 14. Decisões propostas para aprovação
 
 - [ ] Adotar PEC-X como processo de entrega.

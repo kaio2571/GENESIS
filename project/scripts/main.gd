@@ -15,6 +15,7 @@ var metrics_label: Label
 var generation_ms: float = 0.0
 var generated_trees: int = 0
 var generated_river_cells: int = 0
+var generated_environment: Dictionary = {}
 var metrics_timer: float = 0.0
 
 
@@ -174,7 +175,12 @@ func _generate_world(seed_value: int) -> void:
         }
     )
 
+    if result.is_empty():
+        status_label.text = "World generation failed. See the debugger."
+        return
+
     generation_ms = float(Time.get_ticks_usec() - started) / 1000.0
+    generated_environment = result.get("environment", {})
     generated_trees = int(result.get("tree_count", 0))
     generated_river_cells = int(result.get("river_cells", 0))
     status_label.text = "Seed: %d | Terrain: %d x %d m | Trees: %d | River cells: %d" % [

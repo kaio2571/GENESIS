@@ -164,3 +164,68 @@ Os fingerprints e tempos medidos estão registrados em
 - A captura de dados não exige armazenamento de arrays na geração normal.
 - Fingerprints representam evidência para a configuração registrada,
   não prova universal de equivalência entre plataformas ou configurações.
+
+## ADR-004: Estado ambiental inicial — GenesisEnvironment v0.1
+
+**Status:** Aceita — implementação e regressão automatizada aprovadas em
+28/11/2026.
+
+### Contexto
+
+Os sistemas ecológicos precisam consumir condições ambientais com unidades
+explícitas e uma referência espacial consistente. A inicialização ambiental
+não deve duplicar a lógica de geração do terreno nem divergir da geometria
+fluvial.
+
+### Decisão
+
+Implementar `GenesisEnvironment` como módulo independente responsável pelo
+estado ambiental inicial.
+
+A versão 0.1 adota:
+
+- Campo de temperatura em Kelvin calculado por gradiente térmico linear.
+- Temperatura de referência padrão de 288.15 K.
+- Elevação de referência padrão de 0 m.
+- Gradiente térmico padrão de 0.0065 K/m.
+- Precipitação uniforme configurável, recebida em mm/h e armazenada em m/s.
+- Validação de entradas, resultados físicos e proveniência explícita.
+- Saída identificada pelo schema `GENESIS_ENVIRONMENT_V0_1`.
+
+O `WorldGenerator` calcula a superfície final entalhada uma única vez e
+compartilha esse array com a malha do terreno, a geometria fluvial e o
+`GenesisEnvironment`.
+
+`GenesisTerrain.analyze()` permanece baseado nas elevações hidrológicas
+originais nesta versão. Não se altera silenciosamente a referência usada
+pela análise de terreno e pela colocação de vegetação.
+
+### Consequências
+
+- O campo térmico acompanha a superfície final, inclusive os canais fluviais.
+- O estado ambiental fica disponível no resultado de `WorldGenerator`.
+- `main.gd` retém o resultado em `generated_environment`.
+- A geração normal não precisa habilitar captura diagnóstica de vegetação.
+- Os sistemas seguintes passam a ter um contrato ambiental inicial explícito.
+
+### Limitações aceitas
+
+O gradiente térmico é uma aproximação linear configurável, não um modelo
+atmosférico completo. A precipitação é um forçamento uniforme e constante.
+Não existem ainda umidade do solo, umidade relativa, vento, radiação,
+meteorologia ou evolução temporal neste módulo.
+
+Essas variáveis exigem modelos e validações próprios antes da integração.
+
+### Evidência de validação
+
+- GenesisEnvironment: 23 testes aprovados.
+- WorldGeneration: 30 testes aprovados.
+- Regressão das oito suítes: 197 aprovados, 0 falhas.
+- Inicialização headless do projeto: aprovada.
+- `git diff --check`: aprovado.
+
+A validação comprova os contratos e cenários cobertos pelos testes; não
+constitui prova universal para toda configuração, escala ou condição física.
+
+A especificação completa está em `docs/GENESIS_ENVIRONMENT_V0_1.md`.

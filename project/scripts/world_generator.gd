@@ -4,6 +4,7 @@ class_name WorldGenerator
 const GenesisSpatial = preload("res://scripts/core/genesis_spatial.gd")
 const GenesisSeed = preload("res://scripts/core/genesis_seed.gd")
 const GenesisTerrain = preload("res://scripts/geography/genesis_terrain.gd")
+const GenesisEnvironment = preload("res://scripts/environment/genesis_environment.gd")
 
 const CHANNEL_DEPTH: float = 1.65
 const WATER_CLEARANCE: float = 0.16
@@ -65,6 +66,28 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
     moisture_noise.fractal_octaves = 3
 
     var hydro := _calculate_hydrology(spatial, terrain_noise, detail_noise)
+
+    # Shared final surface: terrain, river bed and environment use identical
+    # carved elevations. Base elevations remain available to legacy analysis.
+    var side: int = int(hydro["side"])
+    var surface_elevation_m := PackedFloat32Array()
+    surface_elevation_m.resize(side * side)
+    for z in range(side):
+        for x in range(side):
+            var index := z * side + x
+            surface_elevation_m[index] = _carved_vertex_height(x, z, hydro)
+
+    var environment_config: Dictionary = config.get("environment", {})
+    var environment_data: Dictionary = GenesisEnvironment.initialize(
+        spatial, surface_elevation_m, environment_config
+    )
+    if not bool(environment_data.get("ok", false)):
+        push_error(
+            "WorldGenerator could not initialize environment: "
+            + str(environment_data.get("error", "UNKNOWN_ERROR"))
+        )
+        return {}
+
     var terrain_analysis: Dictionary = GenesisTerrain.analyze(
         spatial, hydro["heights"]
     )
@@ -73,7 +96,8 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
         return {}
 
     var terrain_mesh := _build_terrain_mesh(
-        spatial, terrain_noise, detail_noise, moisture_noise, hydro
+        spatial, terrain_noise, detail_noise, moisture_noise,
+        hydro, surface_elevation_m
     )
 
     var terrain_instance := MeshInstance3D.new()
@@ -93,7 +117,9 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
     body.add_child(collision)
     parent.add_child(body)
 
-    var river_cells := _create_river_network(parent, spatial, hydro)
+    var river_cells := _create_river_network(
+        parent, spatial, hydro, surface_elevation_m
+    )
     var capture_generation_data := bool(
         config.get("capture_generation_data", false)
     )
@@ -109,7 +135,8 @@ static func generate(parent: Node3D, seed_value: int, config: Dictionary) -> Dic
         "river_cells": river_cells,
         "terrain_vertices": (resolution + 1) * (resolution + 1),
         "terrain_triangles": resolution * resolution * 2,
-        "drainage_threshold": hydro["threshold"]
+        "drainage_threshold": hydro["threshold"],
+        "environment": environment_data
     }
 
     if capture_generation_data:
@@ -242,12 +269,17 @@ static func _carved_vertex_height(x: int, z: int, hydro: Dictionary) -> float:
     return heights[idx] - CHANNEL_DEPTH * _river_strength_at_vertex(x, z, hydro)
 
 
-static func _cell_bed_height(x: int, z: int, hydro: Dictionary) -> float:
+static func _cell_bed_height(
+    x: int,
+    z: int,
+    hydro: Dictionary,
+    surface_elevation_m: PackedFloat32Array
+) -> float:
     var side: int = int(hydro["side"])
-    var h00 := _carved_vertex_height(x, z, hydro)
-    var h10 := _carved_vertex_height(x + 1, z, hydro)
-    var h01 := _carved_vertex_height(x, z + 1, hydro)
-    var h11 := _carved_vertex_height(x + 1, z + 1, hydro)
+    var h00 := surface_elevation_m[z * side + x]
+    var h10 := surface_elevation_m[z * side + x + 1]
+    var h01 := surface_elevation_m[(z + 1) * side + x]
+    var h11 := surface_elevation_m[(z + 1) * side + x + 1]
     return (h00 + h10 + h01 + h11) * 0.25
 
 
@@ -256,7 +288,8 @@ static func _build_terrain_mesh(
     terrain_noise: FastNoiseLite,
     detail_noise: FastNoiseLite,
     moisture_noise: FastNoiseLite,
-    hydro: Dictionary
+    hydro: Dictionary,
+    surface_elevation_m: PackedFloat32Array
 ) -> ArrayMesh:
     var resolution: int = spatial.cells_xz.x
     var side := resolution + 1
@@ -279,8 +312,7 @@ static func _build_terrain_mesh(
             var wz := world_position.y
             var original_h: float = heights[idx]
             var influence := _river_strength_at_vertex(x, z, hydro)
-            var carved_h := original_h - CHANNEL_DEPTH * influence
-            vertices[idx] = Vector3(wx, carved_h, wz)
+            vertices[idx] = Vector3(wx, surface_elevation_m[idx], wz)
 
             var moisture := moisture_noise.get_noise_2d(wx, wz)
             var color := Color(0.20, 0.31, 0.16)
@@ -337,7 +369,8 @@ static func _build_terrain_mesh(
 static func _create_river_network(
     parent: Node3D,
     spatial: GenesisSpatial,
-    hydro: Dictionary
+    hydro: Dictionary,
+    surface_elevation_m: PackedFloat32Array
 ) -> int:
     var resolution: int = spatial.cells_xz.x
     var side: int = int(hydro["side"])
@@ -382,10 +415,12 @@ static func _create_river_network(
             direction = direction.normalized()
             var perpendicular := Vector2(-direction.y, direction.x)
 
-            var source_bed := _cell_bed_height(x, z, hydro)
+            var source_bed := _cell_bed_height(x, z, hydro, surface_elevation_m)
             var target_cell_x := clampi(tx, 0, resolution - 1)
             var target_cell_z := clampi(tz, 0, resolution - 1)
-            var target_bed := _cell_bed_height(target_cell_x, target_cell_z, hydro)
+            var target_bed := _cell_bed_height(
+                target_cell_x, target_cell_z, hydro, surface_elevation_m
+            )
             var source_y := source_bed + WATER_CLEARANCE
             var target_y := target_bed + WATER_CLEARANCE
 

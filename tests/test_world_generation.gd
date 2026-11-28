@@ -19,7 +19,11 @@ func _check(condition: bool, description: String) -> void:
         printerr("FAIL: " + description)
 
 
-func _generate(seed_value: int) -> Dictionary:
+func _generate(
+    seed_value: int,
+    capture_data: bool = true,
+    environment_config: Dictionary = {}
+) -> Dictionary:
     var parent := Node3D.new()
     root.add_child(parent)
 
@@ -36,7 +40,8 @@ func _generate(seed_value: int) -> Dictionary:
             "world_size": 256.0,
             "resolution": 128,
             "vegetation_attempts": 4200,
-            "capture_generation_data": true,
+            "capture_generation_data": capture_data,
+            "environment": environment_config,
             "spatial": spatial
         }
     )
@@ -80,6 +85,10 @@ func _run() -> void:
     var first := _generate(20261128)
     var second := _generate(20261128)
     var alternate := _generate(20261129)
+    var production := _generate(20261128, false, {
+        "reference_temperature_k": 300.0,
+        "precipitation_mm_per_hour": 2.0
+    })
 
     var a: Node3D = first["root"]
     var b: Node3D = second["root"]
@@ -88,12 +97,15 @@ func _run() -> void:
     var metrics: Dictionary = first["result"]
     var repeated: Dictionary = second["result"]
     var changed: Dictionary = alternate["result"]
+    var production_root: Node3D = production["root"]
+    var production_result: Dictionary = production["result"]
 
     _check(not metrics.is_empty(), "reference world generation succeeds")
     _check(not repeated.is_empty(), "repeated world generation succeeds")
     _check(not changed.is_empty(), "alternate world generation succeeds")
+    _check(not production_result.is_empty(), "production generation without diagnostic capture succeeds")
 
-    if metrics.is_empty() or repeated.is_empty() or changed.is_empty():
+    if metrics.is_empty() or repeated.is_empty() or changed.is_empty() or production_result.is_empty():
         _finish()
         return
 
@@ -109,6 +121,7 @@ func _run() -> void:
     var terrain_a := a.get_node_or_null("ErodedTerrain") as MeshInstance3D
     var terrain_b := b.get_node_or_null("ErodedTerrain") as MeshInstance3D
     var terrain_c := c.get_node_or_null("ErodedTerrain") as MeshInstance3D
+    var production_terrain := production_root.get_node_or_null("ErodedTerrain") as MeshInstance3D
 
     var river_a := a.get_node_or_null("ContinuousRiverNetwork") as MeshInstance3D
     var river_b := b.get_node_or_null("ContinuousRiverNetwork") as MeshInstance3D
@@ -116,6 +129,33 @@ func _run() -> void:
 
     _check(terrain_a != null and terrain_b != null and terrain_c != null,
         "terrain nodes exist")
+    _check(production_terrain != null, "production terrain exists without diagnostic capture")
+
+    var production_environment: Dictionary = production_result.get("environment", {})
+    _check(bool(production_environment.get("ok", false)), "production generation returns valid environmental state")
+    _check(not production_result.has("vegetation_data"), "production generation omits diagnostic vegetation data")
+    _check(
+        is_equal_approx(float(production_environment.get("reference_temperature_k", 0.0)), 300.0),
+        "custom environmental reference temperature reaches production generation"
+    )
+    _check(
+        is_equal_approx(float(production_environment.get("precipitation_rate_m_s", -1.0)), 2.0 / 3600000.0),
+        "custom precipitation forcing reaches production generation"
+    )
+
+    var thermal_surface_match := false
+    if production_terrain != null and bool(production_environment.get("ok", false)):
+        var surface_arrays: Array = production_terrain.mesh.surface_get_arrays(0)
+        var surface_vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
+        var temperatures: PackedFloat32Array = production_environment.get("temperature_k", PackedFloat32Array())
+        thermal_surface_match = temperatures.size() == surface_vertices.size()
+        if thermal_surface_match:
+            for index in range(surface_vertices.size()):
+                var expected_temperature := 300.0 - 0.0065 * surface_vertices[index].y
+                if not is_equal_approx(temperatures[index], expected_temperature):
+                    thermal_surface_match = false
+                    break
+    _check(thermal_surface_match, "environment temperature matches every final terrain mesh vertex")
     _check(river_a != null and river_b != null and river_c != null,
         "river nodes exist")
 
@@ -172,6 +212,7 @@ func _run() -> void:
     a.free()
     b.free()
     c.free()
+    production_root.free()
 
     _finish()
 

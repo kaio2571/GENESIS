@@ -37,3 +37,31 @@ Notable changes to GENESIS are documented here.
 - Padronizada a saída dos testes para apresentar falhas e relatório consolidado, sem despejar aprovações individuais.
 - Definidos limites de correção, critérios de interrupção e proteção contra alterações destrutivas.
 - Mantida a autorização explícita para commits, pushes e publicações.
+
+## Fase 3 — GenesisEnvironment v0.1
+
+### Added
+- Inicialização ambiental com campo de temperatura em Kelvin.
+- Gradiente térmico vertical configurável.
+- Forçamento uniforme de precipitação com conversão SI.
+- Metadados de schema e proveniência ambiental.
+- Integração do estado ambiental ao resultado de `WorldGenerator`.
+- Retenção do estado ambiental em `main.gd`.
+- Testes unitários e de integração do estado ambiental.
+
+### Changed
+- Terreno, leito fluvial e campo ambiental compartilham a mesma superfície
+  final entalhada, evitando recálculo divergente da elevação.
+
+### Validation
+- Oito suítes: 197 aprovados, 0 falhas.
+- Inicialização headless: aprovada.
+- `git diff --check`: aprovado.
+
+### Documentation
+- `docs/GENESIS_ENVIRONMENT_V0_1.md`
+- ADR-004 em `docs/DECISIONS.md`
+
+### Limitations
+- A versão 0.1 não simula meteorologia, umidade do solo, umidade relativa,
+  vento, radiação ou evolução temporal.

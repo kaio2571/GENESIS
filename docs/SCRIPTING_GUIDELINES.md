@@ -1,8 +1,8 @@
 # Script Authoring and Execution Guidelines
 
-**Project:** GENESIS  
-**Status:** Active development rule  
-**Applies to:** Shell commands, user-run terminal procedures, validation scripts, and diagnostic instructions.
+- **Project:** GENESIS
+- **Status:** Active development rule
+- **Applies to:** Shell commands, user-run terminal procedures, validation scripts, and diagnostic instructions.
 
 ## 1. Core rule: report through output, do not force an exit
 

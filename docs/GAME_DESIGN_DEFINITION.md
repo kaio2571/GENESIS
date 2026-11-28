@@ -1,11 +1,11 @@
 # GENESIS — Game Design Definition
 ## Living Ecosystems — A World Without a Blueprint
 
-**Document status:** Official conceptual baseline  
-**Version:** 1.0  
-**Project:** GENESIS  
-**Primary experience:** Ecological simulation and game progression integrated  
-**Player role:** Ecological Guardian
+- **Document status:** Official conceptual baseline
+- **Version:** 1.0
+- **Project:** GENESIS
+- **Primary experience:** Ecological simulation and game progression integrated
+- **Player role:** Ecological Guardian
 
 ---
 

@@ -1,6 +1,6 @@
 # GENESIS — Physical Scale & Units Standard v1.0
 
-**Status:** Normative project standard  
+**Status:** Normative project standard
 **Applies to:** terrain, hydrology, climate, vegetation, animals, animation, physics, ecology, evolution, persistence, tools and imported assets.
 
 ## 1. Canonical spatial unit

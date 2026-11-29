@@ -139,8 +139,9 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 				)
 				field[_field_index(x, y, z, nx, ny)] = _wood_distance(point, segments)
 
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var vertex_lookup: Dictionary = {}
 	for z in range(nz - 1):
 		for y in range(ny - 1):
 			for x in range(nx - 1):
@@ -167,11 +168,31 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 				if cube_min > 0.0 or cube_max < 0.0:
 					continue
 				for tetra in TETRAHEDRA:
-					_polygonize_tetra(tool, cube_positions, cube_values, tetra)
+					_polygonize_tetra(vertices, indices, vertex_lookup, cube_positions, cube_values, tetra)
 
-	tool.index()
-	tool.generate_normals()
-	var mesh := tool.commit() as ArrayMesh
+	var normals := PackedVector3Array()
+	normals.resize(vertices.size())
+	for triangle_start in range(0, indices.size(), 3):
+		var a: Vector3 = vertices[indices[triangle_start]]
+		var b: Vector3 = vertices[indices[triangle_start + 1]]
+		var c: Vector3 = vertices[indices[triangle_start + 2]]
+		var face_normal := (b - a).cross(c - a)
+		if face_normal.length_squared() > 0.0000001:
+			face_normal = face_normal.normalized()
+			normals[indices[triangle_start]] += face_normal
+			normals[indices[triangle_start + 1]] += face_normal
+			normals[indices[triangle_start + 2]] += face_normal
+	for vertex_index in range(normals.size()):
+		normals[vertex_index] = normals[vertex_index].normalized()
+
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	if not indices.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
 
@@ -203,7 +224,9 @@ static func _smooth_min(a: float, b: float, blend: float) -> float:
 
 
 static func _polygonize_tetra(
-	tool: SurfaceTool,
+	vertices: PackedVector3Array,
+	indices: PackedInt32Array,
+	vertex_lookup: Dictionary,
 	positions: Array[Vector3],
 	values: PackedFloat32Array,
 	tetra: Array
@@ -233,7 +256,7 @@ static func _polygonize_tetra(
 	if inside.size() == 1:
 		var a := inside[0]
 		_emit_triangle(
-			tool,
+			vertices, indices, vertex_lookup,
 			_intersection(positions[a], positions[outside[0]], values[a], values[outside[0]]),
 			_intersection(positions[a], positions[outside[1]], values[a], values[outside[1]]),
 			_intersection(positions[a], positions[outside[2]], values[a], values[outside[2]]),
@@ -242,7 +265,7 @@ static func _polygonize_tetra(
 	elif inside.size() == 3:
 		var a := outside[0]
 		_emit_triangle(
-			tool,
+			vertices, indices, vertex_lookup,
 			_intersection(positions[a], positions[inside[0]], values[a], values[inside[0]]),
 			_intersection(positions[a], positions[inside[1]], values[a], values[inside[1]]),
 			_intersection(positions[a], positions[inside[2]], values[a], values[inside[2]]),
@@ -257,20 +280,28 @@ static func _polygonize_tetra(
 		var ad := _intersection(positions[a], positions[d], values[a], values[d])
 		var bc := _intersection(positions[b], positions[c], values[b], values[c])
 		var bd := _intersection(positions[b], positions[d], values[b], values[d])
-		_emit_triangle(tool, ac, ad, bd, outward_direction)
-		_emit_triangle(tool, ac, bd, bc, outward_direction)
+		_emit_triangle(vertices, indices, vertex_lookup, ac, ad, bd, outward_direction)
+		_emit_triangle(vertices, indices, vertex_lookup, ac, bd, bc, outward_direction)
 
 
-static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float) -> Vector3:
-	var denominator := value_a - value_b
-	var t := 0.5
-	if absf(denominator) > 0.000001:
-		t = clampf(value_a / denominator, 0.0, 1.0)
-	return a.lerp(b, t).snapped(Vector3.ONE * 0.00001)
+static func _indexed_vertex(
+	vertices: PackedVector3Array,
+	vertex_lookup: Dictionary,
+	point: Vector3
+) -> int:
+	var key := point.snapped(Vector3.ONE * 0.00001)
+	if vertex_lookup.has(key):
+		return int(vertex_lookup[key])
+	var index := vertices.size()
+	vertices.append(key)
+	vertex_lookup[key] = index
+	return index
 
 
 static func _emit_triangle(
-	tool: SurfaceTool,
+	vertices: PackedVector3Array,
+	indices: PackedInt32Array,
+	vertex_lookup: Dictionary,
 	a: Vector3,
 	b: Vector3,
 	c: Vector3,
@@ -283,9 +314,22 @@ static func _emit_triangle(
 		var swap := b
 		b = c
 		c = swap
-	tool.add_vertex(a)
-	tool.add_vertex(b)
-	tool.add_vertex(c)
+	var index_a := _indexed_vertex(vertices, vertex_lookup, a)
+	var index_b := _indexed_vertex(vertices, vertex_lookup, b)
+	var index_c := _indexed_vertex(vertices, vertex_lookup, c)
+	if index_a == index_b or index_b == index_c or index_c == index_a:
+		return
+	indices.append(index_a)
+	indices.append(index_b)
+	indices.append(index_c)
+
+
+static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float) -> Vector3:
+	var denominator := value_a - value_b
+	var t := 0.5
+	if absf(denominator) > 0.000001:
+		t = clampf(value_a / denominator, 0.0, 1.0)
+	return a.lerp(b, t).snapped(Vector3.ONE * 0.00001)
 
 
 static func _build_leaf_mesh(rng: RandomNumberGenerator) -> ArrayMesh:

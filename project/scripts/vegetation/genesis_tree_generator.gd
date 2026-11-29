@@ -8,7 +8,7 @@ class_name GenesisTreeGenerator
 const BRANCH_COUNT: int = 5
 const SECONDARY_BRANCHES_PER_PRIMARY: int = 2
 const FOLIAGE_CLUSTER_COUNT: int = 13
-const LEAVES_PER_CLUSTER: int = 12
+const LEAVES_PER_CLUSTER: int = 10
 const WOOD_VOXEL_SIZE_M: float = 0.085
 const WOOD_BLEND_RADIUS_M: float = 0.075
 
@@ -142,6 +142,7 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 				for tetra in TETRAHEDRA:
 					_polygonize_tetra(tool, cube_positions, cube_values, tetra, segments)
 
+	tool.index()
 	var mesh := tool.commit() as ArrayMesh
 	return mesh
 
@@ -309,13 +310,13 @@ static func _append_leaf(
 	var ridge := midpoint + Vector3.UP * width * 0.35
 	var left := midpoint - side * width
 	var right := midpoint + side * width
-	_append_double_sided_triangle(tool, base, left, ridge)
-	_append_double_sided_triangle(tool, base, ridge, right)
-	_append_double_sided_triangle(tool, left, tip, ridge)
-	_append_double_sided_triangle(tool, ridge, tip, right)
+	_append_leaf_triangle(tool, base, left, ridge)
+	_append_leaf_triangle(tool, base, ridge, right)
+	_append_leaf_triangle(tool, left, tip, ridge)
+	_append_leaf_triangle(tool, ridge, tip, right)
 
 
-static func _append_double_sided_triangle(
+static func _append_leaf_triangle(
 	tool: SurfaceTool,
 	a: Vector3,
 	b: Vector3,
@@ -330,9 +331,3 @@ static func _append_double_sided_triangle(
 	tool.add_vertex(b)
 	tool.set_normal(normal)
 	tool.add_vertex(c)
-	tool.set_normal(-normal)
-	tool.add_vertex(c)
-	tool.set_normal(-normal)
-	tool.add_vertex(b)
-	tool.set_normal(-normal)
-	tool.add_vertex(a)

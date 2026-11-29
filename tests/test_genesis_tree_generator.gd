@@ -204,6 +204,17 @@ func _wood_component_report(mesh: Mesh, skeleton: Array) -> Array[Dictionary]:
 			"bounds_min": [min_bound.x, min_bound.y, min_bound.z],
 			"bounds_max": [max_bound.x, max_bound.y, max_bound.z],
 			"nearest_segment": nearest_segment,
+			"nearest_segment_parent": int(skeleton[nearest_segment].get("parent_index", -1)) if nearest_segment >= 0 else -1,
+			"nearest_segment_start": [
+				(skeleton[nearest_segment]["start"] as Vector3).x,
+				(skeleton[nearest_segment]["start"] as Vector3).y,
+				(skeleton[nearest_segment]["start"] as Vector3).z
+			] if nearest_segment >= 0 else [],
+			"nearest_segment_finish": [
+				(skeleton[nearest_segment]["finish"] as Vector3).x,
+				(skeleton[nearest_segment]["finish"] as Vector3).y,
+				(skeleton[nearest_segment]["finish"] as Vector3).z
+			] if nearest_segment >= 0 else [],
 			"nearest_segment_surface_distance_m": nearest_surface_distance
 		})
 	report.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:

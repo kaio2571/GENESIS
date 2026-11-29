@@ -43,7 +43,7 @@ static func build_meshes(seed_value: int = 1) -> Dictionary:
 		"branch_skeleton": skeleton,
 		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
 		"leaf_count": FOLIAGE_CLUSTER_COUNT * LEAVES_PER_CLUSTER,
-		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V4",
+		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V5",
 		"wood_is_single_surface": wood_mesh != null and wood_mesh.get_surface_count() == 1,
 		"wood_diagnostics": wood_diagnostics
 	}

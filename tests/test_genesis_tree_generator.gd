@@ -276,7 +276,7 @@ func _run() -> void:
 
 	_check(wood != null and foliage != null, "generator returns wood and foliage meshes")
 	_check(wood != null and wood.get_surface_count() == 1, "continuous wood has one render surface")
-	_check(foliage != null and foliage.get_surface_count() == 1, "leaf blades use one render surface")
+	_check(foliage != null and foliage.get_surface_count() == 1, "organic canopy uses one render surface")
 	_check(wood_vertices.size() > 100, "implicit wood surface contains generated vertices")
 	_check(wood_indices.size() > wood_vertices.size(), "wood surface is indexed and shares welded vertices")
 	var topology := _wood_topology_report(wood)
@@ -298,7 +298,7 @@ func _run() -> void:
 	var repeated: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
 	print("WOOD_BENCHMARK_DEFAULT_REPEAT_US: %d" % (Time.get_ticks_usec() - build_started_usec))
 	_check(_mesh_equal(wood, repeated.get("trunk_and_branches")), "same seed reproduces wood geometry")
-	_check(_mesh_equal(foliage, repeated.get("foliage_clusters")), "same seed reproduces leaf geometry")
+	_check(_mesh_equal(foliage, repeated.get("foliage_clusters")), "same seed reproduces canopy geometry")
 
 	# Release the two matching generations before building the alternate seed.
 	wood = null

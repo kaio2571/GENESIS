@@ -321,17 +321,20 @@ func _run() -> void:
 	alternate.clear()
 	await process_frame
 
-	# Diagnostic-only 2x linear refinement: 0.0275 m target spacing.
-	# Do not change the production default until topology and cost are measured.
-	build_started_usec = Time.get_ticks_usec()
-	var refined: Dictionary = GenesisTreeGenerator.build_meshes(20261128, 0.0275)
-	print("WOOD_BENCHMARK_REFINED_US: %d" % (Time.get_ticks_usec() - build_started_usec))
-	var refined_wood: Mesh = refined.get("trunk_and_branches")
-	print("WOOD_REFINED_TOPOLOGY: %s" % JSON.stringify(_wood_topology_report(refined_wood)))
-	print("WOOD_REFINED_DIAGNOSTICS: %s" % JSON.stringify(refined.get("wood_diagnostics", {})))
-	refined.clear()
-	refined_wood = null
-	await process_frame
+	# Resolution sweep: find the coarsest grid that preserves one closed,
+	# connected wood surface. Production default remains unchanged.
+	for voxel_size_m in [0.045, 0.040, 0.035, 0.030, 0.0275]:
+		build_started_usec = Time.get_ticks_usec()
+		var refined: Dictionary = GenesisTreeGenerator.build_meshes(20261128, voxel_size_m)
+		var elapsed_usec := Time.get_ticks_usec() - build_started_usec
+		var refined_wood: Mesh = refined.get("trunk_and_branches")
+		var label := str(voxel_size_m).replace(".", "_")
+		print("WOOD_SWEEP_%s_US: %d" % [label, elapsed_usec])
+		print("WOOD_SWEEP_%s_TOPOLOGY: %s" % [label, JSON.stringify(_wood_topology_report(refined_wood))])
+		print("WOOD_SWEEP_%s_DIAGNOSTICS: %s" % [label, JSON.stringify(refined.get("wood_diagnostics", {}))])
+		refined.clear()
+		refined_wood = null
+		await process_frame
 
 	print("GENESIS TREE GENERATOR TESTS")
 	print("Passed: %d | Failed: %d" % [passed, failed])

@@ -43,7 +43,7 @@ static func build_meshes(seed_value: int = 1) -> Dictionary:
 		"branch_skeleton": skeleton,
 		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
 		"leaf_count": FOLIAGE_CLUSTER_COUNT * LEAVES_PER_CLUSTER,
-		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V5",
+		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V6",
 		"wood_is_single_surface": wood_mesh != null and wood_mesh.get_surface_count() == 1,
 		"wood_diagnostics": wood_diagnostics
 	}
@@ -352,7 +352,7 @@ static func _emit_triangle(
 ) -> void:
 	counters["candidate_triangles"] = int(counters["candidate_triangles"]) + 1
 	var face_normal := (b - a).cross(c - a)
-	if face_normal.length_squared() <= 0.00000000000001:
+	if face_normal.length_squared() <= 0.000000000000000000000001:
 		counters["degenerate_area_rejections"] = int(counters["degenerate_area_rejections"]) + 1
 		return
 	if face_normal.dot(outward_direction) < 0.0:

@@ -1,97 +1,338 @@
 extends RefCounted
 class_name GenesisTreeGenerator
 
-const TREE_HEIGHT_M: float = 2.2
+# Geometry is generated once per world and shared by MultiMesh instances.
+# The wood surface is extracted from a smooth union of tapered branch capsules.
+# This creates one continuous implicit surface instead of overlapping cylinders.
+
 const BRANCH_COUNT: int = 5
 const SECONDARY_BRANCHES_PER_PRIMARY: int = 2
+const FOLIAGE_CLUSTER_COUNT: int = 13
+const LEAVES_PER_CLUSTER: int = 12
+const WOOD_VOXEL_SIZE_M: float = 0.085
+const WOOD_BLEND_RADIUS_M: float = 0.075
+
+const WOOD_BOUNDS_MIN := Vector3(-1.30, -1.25, -1.30)
+const WOOD_BOUNDS_MAX := Vector3(1.30, 1.72, 1.30)
+
+const CUBE_CORNERS: Array[Vector3] = [
+	Vector3(0, 0, 0), Vector3(1, 0, 0),
+	Vector3(1, 1, 0), Vector3(0, 1, 0),
+	Vector3(0, 0, 1), Vector3(1, 0, 1),
+	Vector3(1, 1, 1), Vector3(0, 1, 1)
+]
+const TETRAHEDRA: Array[Array] = [
+	[0, 5, 1, 6], [0, 1, 2, 6], [0, 2, 3, 6],
+	[0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6]
+]
+
 
 static func build_meshes(seed_value: int = 1) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 
-	var branch_tool := SurfaceTool.new()
-	branch_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var foliage_tool := SurfaceTool.new()
-	foliage_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var skeleton := _build_skeleton(rng)
+	var wood_mesh := _build_continuous_wood_mesh(skeleton)
+	var foliage_mesh := _build_leaf_mesh(rng)
 
-	var branch_mesh := CylinderMesh.new()
-	branch_mesh.top_radius = 0.035
-	branch_mesh.bottom_radius = 0.105
-	branch_mesh.height = 1.0
-	branch_mesh.radial_segments = 6
-	branch_mesh.rings = 1
+	return {
+		"trunk_and_branches": wood_mesh,
+		"foliage_clusters": foliage_mesh,
+		"branch_count": skeleton.size(),
+		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
+		"leaf_count": FOLIAGE_CLUSTER_COUNT * LEAVES_PER_CLUSTER,
+		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V1",
+		"wood_is_single_surface": wood_mesh != null and wood_mesh.get_surface_count() == 1
+	}
 
-	_append_segment(branch_tool, branch_mesh, Vector3(0.0, -1.1, 0.0), Vector3(0.0, 1.1, 0.0), 1.0)
+
+static func _build_skeleton(rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var segments: Array[Dictionary] = []
+	_add_segment(
+		segments,
+		Vector3(0.0, -1.0, 0.0),
+		Vector3(0.0, 1.08, 0.0),
+		0.115, 0.035
+	)
 
 	for branch_index in range(BRANCH_COUNT):
 		var angle := TAU * float(branch_index) / float(BRANCH_COUNT)
 		var radial := Vector3(cos(angle), 0.0, sin(angle))
-		var start := Vector3(0.0, -0.10 + rng.randf_range(-0.08, 0.08), 0.0)
-		var elbow := radial * rng.randf_range(0.48, 0.68) + Vector3(0.0, 0.62 + rng.randf_range(-0.12, 0.12), 0.0)
-		var tip := radial * rng.randf_range(0.72, 0.98) + Vector3(0.0, 1.35 + rng.randf_range(-0.18, 0.18), 0.0)
-		_append_segment(branch_tool, branch_mesh, start, elbow, 0.72)
-		_append_segment(branch_tool, branch_mesh, elbow, tip, 0.48)
+		var start_height := -0.22 + float(branch_index) * 0.16
+		var start := Vector3(0.0, start_height, 0.0)
+		var elbow := radial * rng.randf_range(0.42, 0.58) + Vector3(
+			0.0, start_height + rng.randf_range(0.30, 0.43), 0.0
+		)
+		var tip := radial * rng.randf_range(0.78, 0.98) + Vector3(
+			0.0, start_height + rng.randf_range(0.72, 0.90), 0.0
+		)
+		_add_segment(segments, start, elbow, 0.070, 0.040)
+		_add_segment(segments, elbow, tip, 0.040, 0.016)
 
 		for secondary_index in range(SECONDARY_BRANCHES_PER_PRIMARY):
 			var side := -1.0 if secondary_index == 0 else 1.0
 			var side_direction := Vector3(-radial.z, 0.0, radial.x) * side
-			var secondary_start := elbow.lerp(tip, 0.28 + float(secondary_index) * 0.30)
-			var secondary_tip := secondary_start + radial * rng.randf_range(0.16, 0.30) + side_direction * rng.randf_range(0.18, 0.34) + Vector3.UP * rng.randf_range(0.18, 0.36)
-			_append_segment(branch_tool, branch_mesh, secondary_start, secondary_tip, 0.27)
+			var secondary_start := elbow.lerp(tip, 0.32 + float(secondary_index) * 0.34)
+			var secondary_tip := secondary_start 				+ radial * rng.randf_range(0.14, 0.26) 				+ side_direction * rng.randf_range(0.16, 0.30) 				+ Vector3.UP * rng.randf_range(0.20, 0.34)
+			_add_segment(segments, secondary_start, secondary_tip, 0.027, 0.008)
 
-	var leaf_mesh := SphereMesh.new()
-	leaf_mesh.radius = 0.42
-	leaf_mesh.height = 0.78
-	leaf_mesh.radial_segments = 7
-	leaf_mesh.rings = 4
-
-	var cluster_count := 13
-	for cluster_index in range(cluster_count):
-		var angle := TAU * float(cluster_index) / float(cluster_count)
-		var ring := 0.72 if cluster_index < 9 else 0.38
-		var position := Vector3(cos(angle) * ring, rng.randf_range(-0.32, 0.34), sin(angle) * ring)
-		if cluster_index >= 9:
-			position.y += 0.38
-		var scale := Vector3(
-			rng.randf_range(0.72, 1.08),
-			rng.randf_range(0.76, 1.18),
-			rng.randf_range(0.72, 1.08)
-		)
-		var rotation := Basis.from_euler(Vector3(
-			rng.randf_range(-0.18, 0.18),
-			rng.randf_range(0.0, TAU),
-			rng.randf_range(-0.18, 0.18)
-		))
-		foliage_tool.append_from(leaf_mesh, 0, Transform3D(rotation.scaled(scale), position))
-
-	var branch_result := branch_tool.commit()
-	var foliage_result := foliage_tool.commit()
-	return {
-		"trunk_and_branches": branch_result,
-		"foliage_clusters": foliage_result,
-		"branch_count": 1 + BRANCH_COUNT * (2 + SECONDARY_BRANCHES_PER_PRIMARY),
-		"foliage_cluster_count": cluster_count
-	}
+	return segments
 
 
-static func _append_segment(
-	tool: SurfaceTool,
-	mesh: Mesh,
+static func _add_segment(
+	segments: Array[Dictionary],
 	start: Vector3,
 	finish: Vector3,
-	radius_scale: float
+	start_radius: float,
+	end_radius: float
 ) -> void:
-	var direction := finish - start
-	var length := direction.length()
-	if length <= 0.0001:
+	if start.distance_squared_to(finish) <= 0.000001:
+		return
+	segments.append({
+		"start": start,
+		"finish": finish,
+		"start_radius": start_radius,
+		"end_radius": end_radius
+	})
+
+
+static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMesh:
+	var dimensions := WOOD_BOUNDS_MAX - WOOD_BOUNDS_MIN
+	var nx := int(ceil(dimensions.x / WOOD_VOXEL_SIZE_M)) + 1
+	var ny := int(ceil(dimensions.y / WOOD_VOXEL_SIZE_M)) + 1
+	var nz := int(ceil(dimensions.z / WOOD_VOXEL_SIZE_M)) + 1
+	var spacing := Vector3(
+		dimensions.x / float(nx - 1),
+		dimensions.y / float(ny - 1),
+		dimensions.z / float(nz - 1)
+	)
+
+	var field := PackedFloat32Array()
+	field.resize(nx * ny * nz)
+	for z in range(nz):
+		for y in range(ny):
+			for x in range(nx):
+				var point := WOOD_BOUNDS_MIN + Vector3(
+					float(x) * spacing.x,
+					float(y) * spacing.y,
+					float(z) * spacing.z
+				)
+				field[_field_index(x, y, z, nx, ny)] = _wood_distance(point, segments)
+
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in range(nz - 1):
+		for y in range(ny - 1):
+			for x in range(nx - 1):
+				var cube_positions: Array[Vector3] = []
+				var cube_values := PackedFloat32Array()
+				cube_values.resize(8)
+				for corner in range(8):
+					var offset: Vector3 = CUBE_CORNERS[corner]
+					var cx := x + int(offset.x)
+					var cy := y + int(offset.y)
+					var cz := z + int(offset.z)
+					cube_positions.append(WOOD_BOUNDS_MIN + Vector3(
+						float(cx) * spacing.x,
+						float(cy) * spacing.y,
+						float(cz) * spacing.z
+					))
+					cube_values[corner] = field[_field_index(cx, cy, cz, nx, ny)]
+
+				for tetra in TETRAHEDRA:
+					_polygonize_tetra(tool, cube_positions, cube_values, tetra, segments)
+
+	var mesh := tool.commit() as ArrayMesh
+	return mesh
+
+
+static func _field_index(x: int, y: int, z: int, nx: int, ny: int) -> int:
+	return (z * ny + y) * nx + x
+
+
+static func _wood_distance(point: Vector3, segments: Array[Dictionary]) -> float:
+	var distance := 1.0e6
+	for segment in segments:
+		var start: Vector3 = segment["start"]
+		var finish: Vector3 = segment["finish"]
+		var axis := finish - start
+		var length_squared := axis.length_squared()
+		var t := clampf((point - start).dot(axis) / length_squared, 0.0, 1.0)
+		var radius := lerpf(
+			float(segment["start_radius"]),
+			float(segment["end_radius"]),
+			t
+		)
+		var capsule_distance := point.distance_to(start + axis * t) - radius
+		distance = _smooth_min(distance, capsule_distance, WOOD_BLEND_RADIUS_M)
+	return distance
+
+
+static func _smooth_min(a: float, b: float, blend: float) -> float:
+	var h := maxf(blend - absf(a - b), 0.0) / blend
+	return minf(a, b) - h * h * blend * 0.25
+
+
+static func _polygonize_tetra(
+	tool: SurfaceTool,
+	positions: Array[Vector3],
+	values: PackedFloat32Array,
+	tetra: Array,
+	segments: Array[Dictionary]
+) -> void:
+	var inside: Array[int] = []
+	var outside: Array[int] = []
+	for local_index in range(4):
+		var corner_index := int(tetra[local_index])
+		if values[corner_index] < 0.0:
+			inside.append(corner_index)
+		else:
+			outside.append(corner_index)
+
+	if inside.is_empty() or outside.is_empty():
 		return
 
-	var y_axis := direction / length
-	var reference := Vector3.FORWARD
-	if absf(y_axis.dot(reference)) > 0.94:
-		reference = Vector3.RIGHT
-	var x_axis := reference.cross(y_axis).normalized()
-	var z_axis := x_axis.cross(y_axis).normalized()
-	var basis := Basis(x_axis, y_axis, z_axis)
-	basis = basis.scaled(Vector3(radius_scale, length, radius_scale))
-	tool.append_from(mesh, 0, Transform3D(basis, (start + finish) * 0.5))
+	if inside.size() == 1:
+		var a := inside[0]
+		_emit_triangle(
+			tool,
+			_intersection(positions[a], positions[outside[0]], values[a], values[outside[0]]),
+			_intersection(positions[a], positions[outside[1]], values[a], values[outside[1]]),
+			_intersection(positions[a], positions[outside[2]], values[a], values[outside[2]]),
+			segments
+		)
+	elif inside.size() == 3:
+		var a := outside[0]
+		_emit_triangle(
+			tool,
+			_intersection(positions[a], positions[inside[0]], values[a], values[inside[0]]),
+			_intersection(positions[a], positions[inside[1]], values[a], values[inside[1]]),
+			_intersection(positions[a], positions[inside[2]], values[a], values[inside[2]]),
+			segments
+		)
+	else:
+		var a := inside[0]
+		var b := inside[1]
+		var c := outside[0]
+		var d := outside[1]
+		var ac := _intersection(positions[a], positions[c], values[a], values[c])
+		var ad := _intersection(positions[a], positions[d], values[a], values[d])
+		var bc := _intersection(positions[b], positions[c], values[b], values[c])
+		var bd := _intersection(positions[b], positions[d], values[b], values[d])
+		_emit_triangle(tool, ac, ad, bd, segments)
+		_emit_triangle(tool, ac, bd, bc, segments)
+
+
+static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float) -> Vector3:
+	var denominator := value_a - value_b
+	var t := 0.5
+	if absf(denominator) > 0.000001:
+		t = clampf(value_a / denominator, 0.0, 1.0)
+	return a.lerp(b, t)
+
+
+static func _estimate_normal(point: Vector3, segments: Array[Dictionary]) -> Vector3:
+	const EPSILON := 0.012
+	var dx := _wood_distance(point + Vector3.RIGHT * EPSILON, segments) 		- _wood_distance(point - Vector3.RIGHT * EPSILON, segments)
+	var dy := _wood_distance(point + Vector3.UP * EPSILON, segments) 		- _wood_distance(point - Vector3.UP * EPSILON, segments)
+	var dz := _wood_distance(point + Vector3.BACK * EPSILON, segments) 		- _wood_distance(point - Vector3.BACK * EPSILON, segments)
+	var normal := Vector3(dx, dy, dz).normalized()
+	return normal if normal.length_squared() > 0.5 else Vector3.UP
+
+
+static func _emit_triangle(
+	tool: SurfaceTool,
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	segments: Array[Dictionary]
+) -> void:
+	var center := (a + b + c) / 3.0
+	var normal := _estimate_normal(center, segments)
+	var face_normal := (b - a).cross(c - a)
+	if face_normal.length_squared() <= 0.0000001:
+		return
+	if face_normal.dot(normal) < 0.0:
+		var swap := b
+		b = c
+		c = swap
+	tool.set_normal(_estimate_normal(a, segments))
+	tool.add_vertex(a)
+	tool.set_normal(_estimate_normal(b, segments))
+	tool.add_vertex(b)
+	tool.set_normal(_estimate_normal(c, segments))
+	tool.add_vertex(c)
+
+
+static func _build_leaf_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	for cluster_index in range(FOLIAGE_CLUSTER_COUNT):
+		var angle := TAU * float(cluster_index) / float(FOLIAGE_CLUSTER_COUNT)
+		var ring := 0.68 if cluster_index < 9 else 0.34
+		var center := Vector3(
+			cos(angle) * ring,
+			rng.randf_range(-0.24, 0.28) + (0.30 if cluster_index >= 9 else 0.0),
+			sin(angle) * ring
+		)
+		for _leaf_index in range(LEAVES_PER_CLUSTER):
+			var offset := Vector3(
+				rng.randf_range(-0.16, 0.16),
+				rng.randf_range(-0.16, 0.16),
+				rng.randf_range(-0.16, 0.16)
+			)
+			var base := center + offset
+			var direction := Vector3(
+				rng.randf_range(-0.55, 0.55),
+				rng.randf_range(0.35, 1.0),
+				rng.randf_range(-0.55, 0.55)
+			).normalized()
+			var length := rng.randf_range(0.16, 0.27)
+			var width := rng.randf_range(0.035, 0.060)
+			_append_leaf(tool, base, base + direction * length, width)
+
+	return tool.commit() as ArrayMesh
+
+
+static func _append_leaf(
+	tool: SurfaceTool,
+	base: Vector3,
+	tip: Vector3,
+	width: float
+) -> void:
+	var direction := (tip - base).normalized()
+	var side := direction.cross(Vector3.UP).normalized()
+	if side.length_squared() < 0.1:
+		side = direction.cross(Vector3.RIGHT).normalized()
+	var midpoint := base.lerp(tip, 0.52)
+	var ridge := midpoint + Vector3.UP * width * 0.35
+	var left := midpoint - side * width
+	var right := midpoint + side * width
+	_append_double_sided_triangle(tool, base, left, ridge)
+	_append_double_sided_triangle(tool, base, ridge, right)
+	_append_double_sided_triangle(tool, left, tip, ridge)
+	_append_double_sided_triangle(tool, ridge, tip, right)
+
+
+static func _append_double_sided_triangle(
+	tool: SurfaceTool,
+	a: Vector3,
+	b: Vector3,
+	c: Vector3
+) -> void:
+	var normal := (b - a).cross(c - a).normalized()
+	if normal.length_squared() < 0.5:
+		return
+	tool.set_normal(normal)
+	tool.add_vertex(a)
+	tool.set_normal(normal)
+	tool.add_vertex(b)
+	tool.set_normal(normal)
+	tool.add_vertex(c)
+	tool.set_normal(-normal)
+	tool.add_vertex(c)
+	tool.set_normal(-normal)
+	tool.add_vertex(b)
+	tool.set_normal(-normal)
+	tool.add_vertex(a)

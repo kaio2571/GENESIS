@@ -354,3 +354,20 @@ Os metadados bibliográficos abaixo foram conferidos em páginas de editoras, an
 - [ ] Preservar a distinção entre simulação ecológica e experiência jogável.
 
 **Estado final:** diretrizes propostas. As decisões só se tornam normativas após revisão e aprovação no registro de decisões do projeto.
+
+
+## 15. Protocolo operacional do agente e comunicação
+
+A execução autônoma e a comunicação com o responsável seguem `docs/AUTONOMOUS_EXECUTION_POLICY.md`, que é a fonte normativa detalhada.
+
+Regras resumidas:
+- Antes de enviar uma mensagem, verificar se o agente ainda consegue executar a próxima ação com recursos e permissões disponíveis. Se conseguir, continuar sem transferir o trabalho ao responsável.
+- Mensagens operacionais devem usar um título de classe: `[ANDAMENTO]`, `[EXECUÇÃO DO USUÁRIO]`, `[INTERVENÇÃO HUMANA]` ou `[CONCLUSÃO FINAL]`.
+- Mensagens de andamento não são enviadas enquanto o fluxo puder continuar autonomamente.
+- Não declarar conclusão, aprovação ou resolução fora de uma mensagem final de encerramento. Mensagens de intervenção devem explicitar o bloqueio sem sugerir conclusão.
+- Quando comunicação for necessária, apresentar evidências e separar fontes do projeto, documentação oficial, repositórios externos, discussões comunitárias e literatura científica; distinguir fatos, hipóteses e inferências.
+- Pesquisar cada questão técnica por tópico, priorizando fontes atuais e registrando versões/datas relevantes.
+- Definir arquitetura, contratos e critérios de aceitação antes do protótipo; revisar componentes, auditar criticamente, comparar alternativas e integrar apenas melhorias justificadas.
+- Revisar a resposta final para garantir correspondência entre título, execução real, evidências, testes, pendências e próxima ação.
+
+O protocolo não autoriza ocultar falhas, inventar validações, sobrescrever trabalho, executar ações destrutivas ou ignorar limites de segurança. A política operacional completa prevalece em caso de divergência.

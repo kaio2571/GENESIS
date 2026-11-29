@@ -1,6 +1,6 @@
 # GenesisTreeGenerator v0.2
 
-**Status:** experimental implementation on `feature/procedural-tree-geometry-v1`; local Godot 4.7.2 validation required. The first topology run found 3,944 open edges and 11 connected components. A 0.1 mm isovalue bias is being tested as a targeted degeneracy mitigation; it is not yet validated.  
+**Status:** experimental implementation on `feature/procedural-tree-geometry-v1`; local Godot 4.7.2 validation required. The first topology run found 3,944 open edges and 11 connected components. The first isovalue-bias experiment did not reduce boundary edges and was removed. A subsequent change lowers the triangle-degeneracy cutoff to avoid dropping small valid facets; local validation is pending.  
 **Scope:** continuous woody structure, deterministic branch hierarchy, and leaf-blade geometry for the temperate prototype.
 
 ## Why v0.1 was rejected
@@ -24,9 +24,8 @@ The render mesh is not assembled from visible overlapping cylinders. Instead:
 2. Segment fields are combined using polynomial smooth-min union.
 3. The resulting scalar field is sampled on a bounded, regular 3D grid.
 4. The zero isosurface is extracted using a consistent six-tetrahedra cube decomposition.
-5. The sampled scalar field is shifted outward by a 0.1 mm isovalue bias to avoid exact-zero lattice samples and ambiguous tetrahedron classification.
-6. Triangle winding is oriented from the tetrahedron's inside/outside field samples.
-7. Isosurface intersections are quantized to a 10-micrometre weld tolerance and merged through an explicit shared-vertex lookup. Vertex normals are accumulated from adjacent triangle faces.
+5. 6. Triangle winding is oriented from the tetrahedron's inside/outside field samples.
+7. Isosurface intersections are quantized to a 10-micrometre weld tolerance and merged through an explicit shared-vertex lookup. Vertex normals are accumulated from adjacent triangle faces. The triangle-degeneracy threshold is kept near numerical zero so small but valid triangles are not discarded.
 
 This is intended to produce one smooth, indexed wood surface in which trunk and branch junctions are geometrically fused. The closed-manifold and single-component conditions remain acceptance gates; they have not passed local validation yet. It is a deterministic implicit-surface approximation, not a full botanical growth solver.
 

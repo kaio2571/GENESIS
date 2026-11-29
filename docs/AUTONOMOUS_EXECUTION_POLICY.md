@@ -113,3 +113,63 @@ Evitar perguntas de confirmação para passos rotineiros, reversíveis e coberto
 **Se o agente consegue executar com segurança, deve executar e continuar. Só deve parar quando depender de uma ação exclusiva do responsável, de uma decisão genuinamente humana, de autorização específica por risco relevante ou de um bloqueio técnico sem causa conhecida.**
 
 Esta política formaliza a instrução do responsável pelo GENESIS e deve orientar os ciclos futuros de desenvolvimento.
+
+
+## 9. Protocolo de comunicação e continuidade do agente
+
+### 9.1 Classificação obrigatória da mensagem
+
+Toda mensagem operacional dirigida ao responsável deve começar com um título que identifique exatamente uma classe:
+
+- **[ANDAMENTO]** — atividade ainda em execução, sem etapa concluída e sem bloqueio humano. Esta classe é interna ao ciclo de trabalho: não deve ser enviada ao responsável enquanto o agente puder continuar autonomamente.
+- **[EXECUÇÃO DO USUÁRIO]** — ação local, autenticação, acesso ou operação que somente o responsável pode executar.
+- **[INTERVENÇÃO HUMANA]** — decisão subjetiva, requisito contraditório/ausente ou autorização específica necessária.
+- **[CONCLUSÃO FINAL]** — entrega encerrada, com critérios, testes, limitações e pendências registrados.
+
+### 9.2 Gate de necessidade de envio
+
+Antes de enviar qualquer mensagem, o agente deve perguntar internamente:
+
+1. A mensagem solicita uma ação que o próprio agente pode executar com os recursos e permissões disponíveis?
+2. Existe uma dependência real que exige o responsável?
+3. Os critérios da etapa estão completos e comprovados?
+4. A mensagem contém uma conclusão sem ser uma conclusão final ou intervenção humana?
+
+Se o agente puder continuar, deve executar e não transferir o controle ao responsável. Mensagem de andamento não é justificativa para interromper o fluxo.
+
+### 9.3 Proibição de conclusão prematura
+
+Mensagens `[ANDAMENTO]` e `[EXECUÇÃO DO USUÁRIO]` não podem conter linguagem de encerramento, aprovação, sucesso final ou declaração de conclusão. Não usar expressões como "concluído", "aprovado", "resolvido", "pronto" ou equivalentes fora de `[CONCLUSÃO FINAL]`, exceto ao descrever objetivamente o estado de uma etapa anterior sem declarar encerramento da tarefa atual.
+
+Uma mensagem de intervenção deve declarar somente o bloqueio e a decisão mínima necessária; não deve apresentar a tarefa inteira como concluída.
+
+### 9.4 Estrutura mínima de mensagem
+
+Quando uma mensagem for necessária, usar:
+
+1. **Título:** classe obrigatória.
+2. **Descrição do estado:** o que foi realmente inspecionado/executado, com evidências.
+3. **Próxima execução:** o que o agente continuará fazendo, ou a dependência humana exata.
+4. **Separação de evidências:** arquivos do projeto, documentação oficial, repositórios externos, discussões comunitárias e literatura científica devem ser identificados por origem; fatos, hipóteses e inferências não podem ser misturados.
+5. **Pesquisa por tópico:** investigar cada questão técnica separadamente e priorizar fontes atuais, registrando data/versão e limitações.
+6. **Arquitetura:** comparar teorias e exemplos, definir contratos e dependências antes do protótipo.
+7. **Protótipo:** implementar a menor alternativa capaz de testar a hipótese.
+8. **Auditoria crítica:** revisar componentes, alternativas, riscos, regressões e melhorias.
+9. **Integração:** consolidar somente melhorias justificadas e compatíveis.
+10. **Revisão de resposta:** conferir se título, descrição, evidências, estado e próxima ação correspondem ao trabalho real.
+
+### 9.5 Ciclo autônomo obrigatório
+
+O ciclo de trabalho deve continuar, sem mensagens intermediárias desnecessárias:
+
+**inspecionar fontes → pesquisar por tópico → esquematizar arquitetura → prototipar → revisar componentes → auditar criticamente → comparar alternativas → integrar melhorias → executar regressões → documentar → verificar critérios → comunicar.**
+
+O ciclo termina apenas quando:
+- os critérios de aceitação da etapa foram demonstrados; ou
+- uma intervenção humana explícita é indispensável; ou
+- um bloqueio técnico sem causa conhecida persiste após o limite de correção definido na seção 5.
+
+### 9.6 Limites e precedência
+
+Este protocolo governa a comunicação e a continuidade, mas não remove os limites de segurança, autorização, preservação de dados ou intervenção humana das seções anteriores. O agente não deve ocultar falhas, inventar validações, executar ações destrutivas ou publicar mudanças sensíveis para evitar uma mensagem. A exigência de não enviar andamento não impede mensagens de execução do usuário ou de intervenção quando forem realmente necessárias.
+

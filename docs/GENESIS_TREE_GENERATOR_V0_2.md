@@ -1,0 +1,111 @@
+# GenesisTreeGenerator v0.2
+
+**Status:** implemented on `feature/procedural-tree-geometry-v1`; local Godot 4.7.2 validation required.  
+**Scope:** continuous woody structure, deterministic branch hierarchy, and leaf-blade geometry for the temperate prototype.
+
+## Why v0.1 was rejected
+
+The v0.1 implementation appended independent cylinder segments into one render surface. That combined draw geometry but did not fuse the trunk/branch intersections. Its foliage was made from ellipsoidal spheres. The result did not satisfy the project's requirement for organic branching and was rejected after in-engine visual inspection.
+
+## v0.2 geometry model
+
+### Woody structure
+
+The generator first builds a deterministic branch skeleton:
+- one tapered trunk segment;
+- five primary branches, each represented by two connected segments;
+- two secondary branches per primary branch;
+- parent index, stiffness and deterministic phase metadata on every segment.
+
+The skeleton contains 21 segments. The trunk is the root (`parent_index = -1`); every child references an earlier segment. Stiffness is bounded to (0, 1].
+
+The render mesh is not assembled from visible overlapping cylinders. Instead:
+1. Each tapered segment contributes a capsule-like signed-distance function.
+2. Segment fields are combined using polynomial smooth-min union.
+3. The resulting scalar field is sampled on a bounded, regular 3D grid.
+4. The zero isosurface is extracted using a consistent six-tetrahedra cube decomposition.
+5. Normals are estimated from the scalar-field gradient.
+6. SurfaceTool indexing merges coincident vertices with matching attributes.
+
+This produces one smooth, indexed wood surface in which trunk and branch junctions are geometrically fused. It is a deterministic implicit-surface approximation, not a full botanical growth solver.
+
+### Foliage
+
+The former sphere clusters are replaced with 130 deterministic leaf blades distributed through 13 crown regions. Each blade is a small tapered, ridged polygon. The foliage material is two-sided, avoiding duplicated reverse-face geometry.
+
+The 13 regions are distribution guides, not separate spherical meshes.
+
+## NVIDIA GPU Gems alignment
+
+The branch skeleton follows the conceptual tree hierarchy described in NVIDIA GPU Gems 3, Chapter 6, *GPU-Generated Procedural Wind Animations for Trees*:
+- trunk as hierarchy root;
+- branches represented as connected segments;
+- parent-child relationship;
+- per-branch stiffness;
+- deterministic phase variation.
+
+The chapter's GPU wind method also requires branch origins/axes, per-vertex branch influence indices and weights, and vertex-shader deformation. v0.2 stores the branch hierarchy metadata but does **not** yet implement per-vertex influence buffers or the wind shader. Those are a separate rendering milestone.
+
+Reference: https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-6-gpu-generated-procedural-wind-animations-trees
+
+The NVIDIA chapter is an animation/rendering reference, not a prescription for implicit-surface tree generation. Smooth SDF union and tetrahedral isosurface extraction are our selected geometry-construction methods.
+
+## Determinism and compatibility
+
+- Existing `vegetation` seed domain remains unchanged.
+- Tree geometry uses its own local RNG.
+- Tree placement RNG calls and their order are unchanged.
+- Existing `TreeTrunks` and `TreeCanopies` MultiMesh node names remain.
+- Existing trunk and canopy instance transforms remain unchanged.
+- No baseline file is modified.
+- All instances currently share one geometry archetype per generated world; per-instance species variation is deferred.
+
+## Performance model
+
+- The implicit wood field is sampled and polygonized once per world generation, not once per tree.
+- The resulting wood and foliage meshes are shared by MultiMesh instances.
+- Wood field voxel spacing is 0.085 m.
+- Leaf blades are single-sided geometry rendered with a two-sided material.
+- No per-leaf scene nodes are created.
+
+The added CPU generation cost, mesh memory, GPU vertex/triangle cost, and frame time have not yet been measured on the target Intel i5-12400F / Radeon RX 5700 XT system. The previous 180 FPS observation is not evidence for v0.2 performance.
+
+## Automated acceptance tests
+
+The updated tests cover:
+- one wood render surface;
+- indexed wood vertices;
+- finite, normalized wood and leaf normals;
+- individual leaf-blade geometry;
+- deterministic same-seed output;
+- changed geometry for an alternate seed;
+- 21-segment branch hierarchy;
+- valid parent references and bounded stiffness;
+- world integration of indexed wood and leaf geometry;
+- unchanged tree-placement transform contracts.
+
+## Required local validation
+
+1. Run `tests/test_genesis_tree_generator.gd`.
+2. Run all regression suites, including `test_world_generation.gd` and `test_baseline_metrics.gd`.
+3. Confirm SEED_V1 placement fingerprints remain unchanged.
+4. Launch Godot 4.7.2 and inspect close, medium and distant views.
+5. Inspect branch junctions, mesh cracks, normal seams, leaf density, ground contact and shadow artifacts.
+6. Compare generation time, FPS, frame time, memory and rendered primitives under identical seed, resolution, camera and renderer settings.
+7. Confirm no visual or performance regression before marking the PR ready.
+
+## Explicit limitations
+
+- No GPU wind shader or per-vertex branch influence weights yet.
+- No species catalogue or per-tree archetype assignment.
+- No full space-colonization, botanical growth, roots, bark maps, seasons, damage or pruning.
+- No distance-based geometry or simulation LOD.
+- No local runtime validation has been claimed by the remote authoring environment.
+
+## Next engineering stage
+
+After v0.2 passes host validation:
+1. Add per-vertex branch influence indices and weights.
+2. Implement the GPU wind deformation shader using the branch hierarchy and phase/stiffness parameters.
+3. Add distance-aware geometry and simulation LOD.
+4. Introduce species profiles and deterministic per-tree archetype assignment without changing placement RNG.

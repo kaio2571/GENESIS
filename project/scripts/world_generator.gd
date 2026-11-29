@@ -567,8 +567,11 @@ static func _populate_trees(
     trunk_material.roughness = 1.0
 
     var crown_material := StandardMaterial3D.new()
-    crown_material.albedo_color = Color(0.12, 0.27, 0.11)
+    crown_material.albedo_color = Color(0.20, 0.38, 0.16)
     crown_material.roughness = 0.95
+    # Leaf blades are single-sided geometry; render both sides without
+    # duplicating every triangle in the shared foliage mesh.
+    crown_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
     var positions: Array[Dictionary] = []
     var half := spatial.world_size_xz_m.x * 0.5

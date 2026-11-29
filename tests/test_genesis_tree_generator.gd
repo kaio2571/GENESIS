@@ -51,14 +51,19 @@ func _all_normals_are_finite_and_unit(mesh: Mesh) -> bool:
 	return true
 
 
-func _wood_is_closed_manifold(mesh: Mesh) -> bool:
+func _wood_topology_report(mesh: Mesh) -> Dictionary:
 	var arrays := _surface_arrays(mesh)
 	if arrays.is_empty():
-		return false
+		return {"valid": false, "open_edges": -1, "non_manifold_edges": -1, "components": -1}
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	if indices.is_empty() or indices.size() % 3 != 0:
-		return false
+		return {"valid": false, "open_edges": -1, "non_manifold_edges": -1, "components": -1}
 	var edge_counts: Dictionary = {}
+	var adjacency: Array[Array] = []
+	adjacency.resize(vertices.size())
+	for vertex_index in range(vertices.size()):
+		adjacency[vertex_index] = []
 	for triangle_start in range(0, indices.size(), 3):
 		var triangle := [
 			int(indices[triangle_start]),
@@ -72,10 +77,38 @@ func _wood_is_closed_manifold(mesh: Mesh) -> bool:
 			var high := maxi(first_index, second_index)
 			var key := "%d:%d" % [low, high]
 			edge_counts[key] = int(edge_counts.get(key, 0)) + 1
+			adjacency[first_index].append(second_index)
+			adjacency[second_index].append(first_index)
+	var open_edges := 0
+	var non_manifold_edges := 0
 	for edge_key in edge_counts:
-		if int(edge_counts[edge_key]) != 2:
-			return false
-	return true
+		var incidence: int = edge_counts[edge_key]
+		if incidence == 1:
+			open_edges += 1
+		elif incidence != 2:
+			non_manifold_edges += 1
+	var visited: Dictionary = {}
+	var components := 0
+	for vertex_index in range(vertices.size()):
+		if visited.has(vertex_index) or adjacency[vertex_index].is_empty():
+			continue
+		components += 1
+		visited[vertex_index] = true
+		var pending: Array[int] = [vertex_index]
+		while not pending.is_empty():
+			var current: int = pending.pop_back()
+			for neighbor in adjacency[current]:
+				if not visited.has(neighbor):
+					visited[neighbor] = true
+					pending.append(neighbor)
+	return {
+		"valid": open_edges == 0 and non_manifold_edges == 0 and components == 1,
+		"open_edges": open_edges,
+		"non_manifold_edges": non_manifold_edges,
+		"components": components,
+		"vertex_count": vertices.size(),
+		"triangle_count": indices.size() / 3
+	}
 
 
 func _wood_is_connected(mesh: Mesh) -> bool:
@@ -136,8 +169,10 @@ func _run() -> void:
 	_check(foliage != null and foliage.get_surface_count() == 1, "leaf blades use one render surface")
 	_check(wood_vertices.size() > 100, "implicit wood surface contains generated vertices")
 	_check(wood_indices.size() > wood_vertices.size(), "wood surface is indexed and shares welded vertices")
-	_check(_wood_is_closed_manifold(wood), "wood surface is a closed manifold with exactly two faces per edge")
-	_check(_wood_is_connected(wood), "trunk and branches form one connected mesh component")
+	var topology := _wood_topology_report(wood)
+	print("WOOD_TOPOLOGY: %s" % JSON.stringify(topology))
+	_check(bool(topology.get("open_edges", -1) == 0) and int(topology.get("non_manifold_edges", -1)) == 0, "wood surface is a closed manifold with exactly two faces per edge")
+	_check(int(topology.get("components", -1)) == 1, "trunk and branches form one connected mesh component")
 	_check(leaf_vertices.size() > 100, "foliage contains individual leaf-blade geometry")
 	_check(_all_normals_are_finite_and_unit(wood), "wood normals are finite and normalized")
 	_check(_all_normals_are_finite_and_unit(foliage), "leaf normals are finite and normalized")

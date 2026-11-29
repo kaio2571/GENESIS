@@ -51,6 +51,33 @@ func _all_normals_are_finite_and_unit(mesh: Mesh) -> bool:
 	return true
 
 
+func _wood_is_closed_manifold(mesh: Mesh) -> bool:
+	var arrays := _surface_arrays(mesh)
+	if arrays.is_empty():
+		return false
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty() or indices.size() % 3 != 0:
+		return false
+	var edge_counts: Dictionary = {}
+	for triangle_start in range(0, indices.size(), 3):
+		var triangle := [
+			int(indices[triangle_start]),
+			int(indices[triangle_start + 1]),
+			int(indices[triangle_start + 2])
+		]
+		for edge_index in range(3):
+			var first_index: int = triangle[edge_index]
+			var second_index: int = triangle[(edge_index + 1) % 3]
+			var low := mini(first_index, second_index)
+			var high := maxi(first_index, second_index)
+			var key := "%d:%d" % [low, high]
+			edge_counts[key] = int(edge_counts.get(key, 0)) + 1
+	for edge_key in edge_counts:
+		if int(edge_counts[edge_key]) != 2:
+			return false
+	return true
+
+
 func _run() -> void:
 	var first: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
 	var repeated: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
@@ -74,6 +101,7 @@ func _run() -> void:
 	_check(foliage != null and foliage.get_surface_count() == 1, "leaf blades use one render surface")
 	_check(wood_vertices.size() > 100, "implicit wood surface contains generated vertices")
 	_check(wood_indices.size() > wood_vertices.size(), "wood surface is indexed and shares welded vertices")
+	_check(_wood_is_closed_manifold(wood), "wood surface is a closed manifold with exactly two faces per edge")
 	_check(leaf_vertices.size() > 100, "foliage contains individual leaf-blade geometry")
 	_check(_all_normals_are_finite_and_unit(wood), "wood normals are finite and normalized")
 	_check(_all_normals_are_finite_and_unit(foliage), "leaf normals are finite and normalized")

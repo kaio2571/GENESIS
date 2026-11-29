@@ -236,8 +236,8 @@ static func _polygonize_tetra(
 			tool,
 			_intersection(positions[a], positions[outside[0]], values[a], values[outside[0]]),
 			_intersection(positions[a], positions[outside[1]], values[a], values[outside[1]]),
-			_intersection(positions[a], positions[outside[2]], values[a], values[outside[2]])
-			, outward_direction
+			_intersection(positions[a], positions[outside[2]], values[a], values[outside[2]]),
+			outward_direction
 		)
 	elif inside.size() == 3:
 		var a := outside[0]
@@ -246,7 +246,7 @@ static func _polygonize_tetra(
 			_intersection(positions[a], positions[inside[0]], values[a], values[inside[0]]),
 			_intersection(positions[a], positions[inside[1]], values[a], values[inside[1]]),
 			_intersection(positions[a], positions[inside[2]], values[a], values[inside[2]]),
-			segments
+			outward_direction
 		)
 	else:
 		var a := inside[0]

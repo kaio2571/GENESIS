@@ -9,8 +9,6 @@ const GenesisOrganicCanopy = preload("res://scripts/vegetation/genesis_organic_c
 
 const BRANCH_COUNT: int = 5
 const SECONDARY_BRANCHES_PER_PRIMARY: int = 2
-const FOLIAGE_CLUSTER_COUNT: int = 13
-const LEAVES_PER_CLUSTER: int = 10
 const WOOD_VOXEL_SIZE_M: float = 0.055
 const WOOD_BLEND_RADIUS_M: float = 0.075
 
@@ -47,7 +45,6 @@ static func build_meshes(
 		"branch_count": skeleton.size(),
 		"branch_skeleton": skeleton,
 		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
-		"leaf_count": 0,
 		"canopy_volume_count": GenesisOrganicCanopy.CANOPY_VOLUME_COUNT,
 		"foliage_representation": "DEFORMED_OVERLAPPING_ORGANIC_VOLUMES_V1",
 		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V6",
@@ -483,70 +480,3 @@ static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float
 		t = clampf(value_a / denominator, 0.0, 1.0)
 	return a.lerp(b, t).snapped(Vector3.ONE * 0.00001)
 
-
-static func _build_leaf_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-
-	for cluster_index in range(FOLIAGE_CLUSTER_COUNT):
-		var angle := TAU * float(cluster_index) / float(FOLIAGE_CLUSTER_COUNT)
-		var ring := 0.48 if cluster_index < 9 else 0.24
-		var center := Vector3(
-			cos(angle) * ring,
-			rng.randf_range(-0.24, 0.28) + (0.30 if cluster_index >= 9 else 0.0),
-			sin(angle) * ring
-		)
-		for _leaf_index in range(LEAVES_PER_CLUSTER):
-			var offset := Vector3(
-				rng.randf_range(-0.12, 0.12),
-				rng.randf_range(-0.16, 0.16),
-				rng.randf_range(-0.16, 0.16)
-			)
-			var base := center + offset
-			var direction := Vector3(
-				rng.randf_range(-0.55, 0.55),
-				rng.randf_range(0.35, 1.0),
-				rng.randf_range(-0.55, 0.55)
-			).normalized()
-			var length := rng.randf_range(0.13, 0.21)
-			var width := rng.randf_range(0.025, 0.045)
-			_append_leaf(tool, base, base + direction * length, width)
-
-	return tool.commit() as ArrayMesh
-
-
-static func _append_leaf(
-	tool: SurfaceTool,
-	base: Vector3,
-	tip: Vector3,
-	width: float
-) -> void:
-	var direction := (tip - base).normalized()
-	var side := direction.cross(Vector3.UP).normalized()
-	if side.length_squared() < 0.1:
-		side = direction.cross(Vector3.RIGHT).normalized()
-	var midpoint := base.lerp(tip, 0.52)
-	var ridge := midpoint + Vector3.UP * width * 0.35
-	var left := midpoint - side * width
-	var right := midpoint + side * width
-	_append_leaf_triangle(tool, base, left, ridge)
-	_append_leaf_triangle(tool, base, ridge, right)
-	_append_leaf_triangle(tool, left, tip, ridge)
-	_append_leaf_triangle(tool, ridge, tip, right)
-
-
-static func _append_leaf_triangle(
-	tool: SurfaceTool,
-	a: Vector3,
-	b: Vector3,
-	c: Vector3
-) -> void:
-	var normal := (b - a).cross(c - a).normalized()
-	if normal.length_squared() < 0.5:
-		return
-	tool.set_normal(normal)
-	tool.add_vertex(a)
-	tool.set_normal(normal)
-	tool.add_vertex(b)
-	tool.set_normal(normal)
-	tool.add_vertex(c)

@@ -224,6 +224,7 @@ static func _build_continuous_wood_mesh(
 
 	diagnostics.merge({
 		"negative_field_connectivity": _negative_field_connectivity(field, nx, ny, nz),
+		"negative_tetrahedral_connectivity": _negative_tetrahedral_connectivity(field, nx, ny, nz),
 		"voxel_size_requested_m": voxel_size_m,
 		"voxel_spacing_actual_m": [spacing.x, spacing.y, spacing.z],
 		"grid_dimensions": [nx, ny, nz],
@@ -299,6 +300,79 @@ static func _negative_field_connectivity(
 		result["components_%d_connected" % connectivity] = component_sizes.size()
 		result["component_sample_counts_%d_connected" % connectivity] = component_sizes
 	return result
+
+
+
+static func _negative_tetrahedral_connectivity(
+	field: PackedFloat32Array,
+	nx: int,
+	ny: int,
+	nz: int
+) -> Dictionary:
+	# Use the exact tetrahedral edges consumed by polygonization. Voxel
+	# 26-connectivity alone can incorrectly join corner-touching samples.
+	var parent: Array[int] = []
+	parent.resize(field.size())
+	for index in range(parent.size()):
+		parent[index] = index
+
+	for z in range(nz - 1):
+		for y in range(ny - 1):
+			for x in range(nx - 1):
+				var cube_indices := PackedInt32Array()
+				cube_indices.resize(8)
+				for corner in range(8):
+					var offset: Vector3 = CUBE_CORNERS[corner]
+					cube_indices[corner] = _field_index(
+						x + int(offset.x), y + int(offset.y), z + int(offset.z), nx, ny
+					)
+				for tetra in TETRAHEDRA:
+					var first_negative := -1
+					for local_corner in tetra:
+						var sample_index := int(cube_indices[int(local_corner)])
+						if field[sample_index] >= 0.0:
+							continue
+						if first_negative < 0:
+							first_negative = sample_index
+						else:
+							_union_negative_samples(parent, first_negative, sample_index)
+
+	var sizes_by_root: Dictionary = {}
+	var negative_count := 0
+	for index in range(field.size()):
+		if field[index] >= 0.0:
+			continue
+		negative_count += 1
+		var root := _negative_sample_root(parent, index)
+		sizes_by_root[root] = int(sizes_by_root.get(root, 0)) + 1
+	var sizes: Array[int] = []
+	for size in sizes_by_root.values():
+		sizes.append(int(size))
+	sizes.sort()
+	return {
+		"components": sizes.size(),
+		"component_sample_counts": sizes,
+		"negative_sample_count": negative_count
+	}
+
+
+static func _negative_sample_root(parent: Array[int], index: int) -> int:
+	var root := index
+	while parent[root] != root:
+		root = parent[root]
+	var current := index
+	while parent[current] != current:
+		var next_index := parent[current]
+		parent[current] = root
+		current = next_index
+	return root
+
+
+static func _union_negative_samples(parent: Array[int], first: int, second: int) -> void:
+	var first_root := _negative_sample_root(parent, first)
+	var second_root := _negative_sample_root(parent, second)
+	if first_root != second_root:
+		parent[second_root] = first_root
 
 
 static func _count_negative_samples(field: PackedFloat32Array) -> int:

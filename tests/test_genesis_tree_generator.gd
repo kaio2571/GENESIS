@@ -143,6 +143,56 @@ func _wood_topology_report(mesh: Mesh) -> Dictionary:
 	}
 
 
+func _wood_component_report(mesh: Mesh) -> Array[Dictionary]:
+	var arrays := _surface_arrays(mesh)
+	var report: Array[Dictionary] = []
+	if arrays.is_empty():
+		return report
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var adjacency: Array[Array] = []
+	adjacency.resize(vertices.size())
+	for vertex_index in range(vertices.size()):
+		adjacency[vertex_index] = []
+	for triangle_start in range(0, indices.size(), 3):
+		var a := int(indices[triangle_start])
+		var b := int(indices[triangle_start + 1])
+		var d := int(indices[triangle_start + 2])
+		adjacency[a].append(b)
+		adjacency[a].append(d)
+		adjacency[b].append(a)
+		adjacency[b].append(d)
+		adjacency[d].append(a)
+		adjacency[d].append(b)
+	var visited: Dictionary = {}
+	for vertex_index in range(vertices.size()):
+		if visited.has(vertex_index) or adjacency[vertex_index].is_empty():
+			continue
+		var pending: Array[int] = [vertex_index]
+		visited[vertex_index] = true
+		var component_vertices: Array[int] = []
+		var min_bound := Vector3(INF, INF, INF)
+		var max_bound := Vector3(-INF, -INF, -INF)
+		while not pending.is_empty():
+			var current: int = pending.pop_back()
+			component_vertices.append(current)
+			min_bound = min_bound.min(vertices[current])
+			max_bound = max_bound.max(vertices[current])
+			for neighbor in adjacency[current]:
+				if not visited.has(neighbor):
+					visited[neighbor] = true
+					pending.append(neighbor)
+		report.append({
+			"vertex_count": component_vertices.size(),
+			"bounds_min": [min_bound.x, min_bound.y, min_bound.z],
+			"bounds_max": [max_bound.x, max_bound.y, max_bound.z]
+		})
+	report.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["vertex_count"]) > int(b["vertex_count"])
+	)
+	return report
+
+
 func _wood_is_connected(mesh: Mesh) -> bool:
 	var arrays := _surface_arrays(mesh)
 	if arrays.is_empty():
@@ -200,6 +250,7 @@ func _run() -> void:
 	_check(wood_indices.size() > wood_vertices.size(), "wood surface is indexed and shares welded vertices")
 	var topology := _wood_topology_report(wood)
 	print("WOOD_TOPOLOGY: %s" % JSON.stringify(topology))
+	print("WOOD_COMPONENTS: %s" % JSON.stringify(_wood_component_report(wood)))
 	print("WOOD_DIAGNOSTICS: %s" % JSON.stringify(first.get("wood_diagnostics", {})))
 	_check(int(topology.get("open_edges", -1)) == 0 and int(topology.get("non_manifold_edges", -1)) == 0, "wood surface is a closed manifold with exactly two faces per edge")
 	_check(int(topology.get("components", -1)) == 1, "trunk and branches form one connected mesh component")

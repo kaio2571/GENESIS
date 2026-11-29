@@ -44,7 +44,7 @@ static func build_meshes(
 		"foliage_clusters": foliage_mesh,
 		"branch_count": skeleton.size(),
 		"branch_skeleton": skeleton,
-		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
+		"foliage_cluster_count": GenesisOrganicCanopy.CANOPY_VOLUME_COUNT,
 		"canopy_volume_count": GenesisOrganicCanopy.CANOPY_VOLUME_COUNT,
 		"foliage_representation": "DEFORMED_OVERLAPPING_ORGANIC_VOLUMES_V1",
 		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V6",

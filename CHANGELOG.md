@@ -59,3 +59,5 @@ Notable changes to GENESIS are documented here.
   vento, radiação ou evolução temporal.
 
 - Procedural tree V4: canonical scalar-grid edge intersection cache added to eliminate floating-point disagreement between shared tetrahedral edges; topology validation pending.
+
+- Procedural tree V5: add extraction diagnostics and remove the 1e-6 interpolation denominator cutoff; local Godot validation pending.

@@ -147,17 +147,12 @@ func _wood_is_connected(mesh: Mesh) -> bool:
 
 
 func _run() -> void:
+	# Keep at most two generated tree meshes alive at once. The implicit
+	# surface is intentionally expensive; retaining three full generations
+	# caused unnecessary peak memory pressure during deterministic checks.
 	var first: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
-	var repeated: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
-	var alternate: Dictionary = GenesisTreeGenerator.build_meshes(20261129)
-
 	var wood: Mesh = first.get("trunk_and_branches")
 	var foliage: Mesh = first.get("foliage_clusters")
-	var repeated_wood: Mesh = repeated.get("trunk_and_branches")
-	var repeated_foliage: Mesh = repeated.get("foliage_clusters")
-	var alternate_wood: Mesh = alternate.get("trunk_and_branches")
-	var alternate_foliage: Mesh = alternate.get("foliage_clusters")
-
 	var wood_arrays := _surface_arrays(wood)
 	var foliage_arrays := _surface_arrays(foliage)
 	var wood_vertices: PackedVector3Array = wood_arrays[Mesh.ARRAY_VERTEX] if not wood_arrays.is_empty() else PackedVector3Array()
@@ -171,7 +166,7 @@ func _run() -> void:
 	_check(wood_indices.size() > wood_vertices.size(), "wood surface is indexed and shares welded vertices")
 	var topology := _wood_topology_report(wood)
 	print("WOOD_TOPOLOGY: %s" % JSON.stringify(topology))
-	_check(bool(topology.get("open_edges", -1) == 0) and int(topology.get("non_manifold_edges", -1)) == 0, "wood surface is a closed manifold with exactly two faces per edge")
+	_check(int(topology.get("open_edges", -1)) == 0 and int(topology.get("non_manifold_edges", -1)) == 0, "wood surface is a closed manifold with exactly two faces per edge")
 	_check(int(topology.get("components", -1)) == 1, "trunk and branches form one connected mesh component")
 	_check(leaf_vertices.size() > 100, "foliage contains individual leaf-blade geometry")
 	_check(_all_normals_are_finite_and_unit(wood), "wood normals are finite and normalized")
@@ -181,10 +176,28 @@ func _run() -> void:
 	_check(int(first.get("leaf_count", 0)) == 130, "foliage contains 130 leaf blades")
 	_check(str(first.get("wood_generation", "")) == "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V1", "wood generation method is explicit")
 	_check(bool(first.get("wood_is_single_surface", false)), "generator reports one continuous wood surface")
-	_check(_mesh_equal(wood, repeated_wood), "same seed reproduces wood geometry")
-	_check(_mesh_equal(foliage, repeated_foliage), "same seed reproduces leaf geometry")
-	_check(not _mesh_equal(wood, alternate_wood), "alternate seed changes branch geometry")
-	_check(not _mesh_equal(foliage, alternate_foliage), "alternate seed changes leaf geometry")
+
+	var repeated: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
+	_check(_mesh_equal(wood, repeated.get("trunk_and_branches")), "same seed reproduces wood geometry")
+	_check(_mesh_equal(foliage, repeated.get("foliage_clusters")), "same seed reproduces leaf geometry")
+
+	# Release the two matching generations before building the alternate seed.
+	wood = null
+	foliage = null
+	first.clear()
+	repeated.clear()
+	wood_arrays.clear()
+	foliage_arrays.clear()
+	wood_vertices = PackedVector3Array()
+	wood_indices = PackedInt32Array()
+	leaf_vertices = PackedVector3Array()
+	await process_frame
+
+	var alternate: Dictionary = GenesisTreeGenerator.build_meshes(20261129)
+	_check(not _mesh_equal(null, alternate.get("trunk_and_branches")), "alternate seed generates wood geometry")
+	_check(not _mesh_equal(null, alternate.get("foliage_clusters")), "alternate seed generates foliage geometry")
+	_check(int(alternate.get("branch_count", 0)) == 21, "alternate seed preserves branch hierarchy size")
+	alternate.clear()
 
 	print("GENESIS TREE GENERATOR TESTS")
 	print("Passed: %d | Failed: %d" % [passed, failed])

@@ -251,7 +251,7 @@ static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float
 	var t := 0.5
 	if absf(denominator) > 0.000001:
 		t = clampf(value_a / denominator, 0.0, 1.0)
-	return a.lerp(b, t)
+	return a.lerp(b, t).snapped(Vector3.ONE * 0.00001)
 
 
 static func _estimate_normal(point: Vector3, segments: Array[Dictionary]) -> Vector3:

@@ -57,3 +57,5 @@ Notable changes to GENESIS are documented here.
 ### Limitations
 - A versão 0.1 não simula meteorologia, umidade do solo, umidade relativa,
   vento, radiação ou evolução temporal.
+
+- Procedural tree V4: canonical scalar-grid edge intersection cache added to eliminate floating-point disagreement between shared tetrahedral edges; topology validation pending.

@@ -143,7 +143,7 @@ func _wood_topology_report(mesh: Mesh) -> Dictionary:
 	}
 
 
-func _wood_component_report(mesh: Mesh) -> Array[Dictionary]:
+func _wood_component_report(mesh: Mesh, skeleton: Array) -> Array[Dictionary]:
 	var arrays := _surface_arrays(mesh)
 	var report: Array[Dictionary] = []
 	if arrays.is_empty():
@@ -173,25 +173,43 @@ func _wood_component_report(mesh: Mesh) -> Array[Dictionary]:
 		var component_vertices: Array[int] = []
 		var min_bound := Vector3(INF, INF, INF)
 		var max_bound := Vector3(-INF, -INF, -INF)
+		var centroid := Vector3.ZERO
 		while not pending.is_empty():
 			var current: int = pending.pop_back()
 			component_vertices.append(current)
+			centroid += vertices[current]
 			min_bound = min_bound.min(vertices[current])
 			max_bound = max_bound.max(vertices[current])
 			for neighbor in adjacency[current]:
 				if not visited.has(neighbor):
 					visited[neighbor] = true
 					pending.append(neighbor)
+		centroid /= float(component_vertices.size())
+		var nearest_segment := -1
+		var nearest_surface_distance := INF
+		for segment_index in range(skeleton.size()):
+			var segment: Dictionary = skeleton[segment_index]
+			var segment_start: Vector3 = segment["start"]
+			var segment_finish: Vector3 = segment["finish"]
+			var axis := segment_finish - segment_start
+			var t := clampf((centroid - segment_start).dot(axis) / axis.length_squared(), 0.0, 1.0)
+			var radius := lerpf(float(segment["start_radius"]), float(segment["end_radius"]), t)
+			var surface_distance := centroid.distance_to(segment_start + axis * t) - radius
+			if surface_distance < nearest_surface_distance:
+				nearest_surface_distance = surface_distance
+				nearest_segment = segment_index
 		report.append({
 			"vertex_count": component_vertices.size(),
+			"centroid": [centroid.x, centroid.y, centroid.z],
 			"bounds_min": [min_bound.x, min_bound.y, min_bound.z],
-			"bounds_max": [max_bound.x, max_bound.y, max_bound.z]
+			"bounds_max": [max_bound.x, max_bound.y, max_bound.z],
+			"nearest_segment": nearest_segment,
+			"nearest_segment_surface_distance_m": nearest_surface_distance
 		})
 	report.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["vertex_count"]) > int(b["vertex_count"])
 	)
 	return report
-
 
 func _wood_is_connected(mesh: Mesh) -> bool:
 	var arrays := _surface_arrays(mesh)
@@ -250,7 +268,7 @@ func _run() -> void:
 	_check(wood_indices.size() > wood_vertices.size(), "wood surface is indexed and shares welded vertices")
 	var topology := _wood_topology_report(wood)
 	print("WOOD_TOPOLOGY: %s" % JSON.stringify(topology))
-	print("WOOD_COMPONENTS: %s" % JSON.stringify(_wood_component_report(wood)))
+	print("WOOD_COMPONENTS: %s" % JSON.stringify(_wood_component_report(wood, first.get("branch_skeleton", []))))
 	print("WOOD_DIAGNOSTICS: %s" % JSON.stringify(first.get("wood_diagnostics", {})))
 	_check(int(topology.get("open_edges", -1)) == 0 and int(topology.get("non_manifold_edges", -1)) == 0, "wood surface is a closed manifold with exactly two faces per edge")
 	_check(int(topology.get("components", -1)) == 1, "trunk and branches form one connected mesh component")

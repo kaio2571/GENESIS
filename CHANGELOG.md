@@ -8,7 +8,9 @@ Notable changes to GENESIS are documented here.
 - `GenesisTreeGenerator` v0.2: smooth-union implicit wood surface with indexed shared vertices.
 - Deterministic branch hierarchy metadata (parent, stiffness and phase) for future GPU wind deformation.
 - 130 individual leaf blades distributed through 13 deterministic crown regions.
-- Regression assertions for continuous wood geometry, indexed vertices, normals, branch hierarchy and leaf geometry.
+- Regression assertions for continuous wood geometry, indexed vertices, generated normals, watertight connectivity, branch hierarchy and leaf geometry.
+- Explicit GDScript typing fix for the connectivity traversal test.
+- Reduced geometry-generation cost by deriving smooth normals from the indexed mesh instead of repeatedly sampling all branch distance fields.
 
 ### Changed
 - Replaced the rejected v0.1 overlapping-cylinder and sphere-cluster prototype.

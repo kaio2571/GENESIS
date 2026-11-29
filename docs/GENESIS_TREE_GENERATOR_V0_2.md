@@ -24,8 +24,8 @@ The render mesh is not assembled from visible overlapping cylinders. Instead:
 2. Segment fields are combined using polynomial smooth-min union.
 3. The resulting scalar field is sampled on a bounded, regular 3D grid.
 4. The zero isosurface is extracted using a consistent six-tetrahedra cube decomposition.
-5. Normals are estimated from the scalar-field gradient.
-6. Isosurface intersections are quantized to a 10-micrometre weld tolerance; SurfaceTool indexing merges coincident vertices with matching attributes.
+5. Triangle winding is oriented from the tetrahedron's inside/outside field samples.
+6. Isosurface intersections are quantized to a 10-micrometre weld tolerance; SurfaceTool indexing merges coincident vertices, then generates shared smooth normals from indexed topology.
 
 This produces one smooth, indexed wood surface in which trunk and branch junctions are geometrically fused. It is a deterministic implicit-surface approximation, not a full botanical growth solver.
 
@@ -62,7 +62,7 @@ The NVIDIA chapter is an animation/rendering reference, not a prescription for i
 
 ## Performance model
 
-- The implicit wood field is sampled and polygonized once per world generation, not once per tree.
+- The implicit wood field is sampled and polygonized once per world generation, not once per tree. Normal generation runs on the indexed mesh rather than resampling the full distance field for every triangle vertex.
 - The resulting wood and foliage meshes are shared by MultiMesh instances.
 - Wood field voxel spacing is 0.055 m. Inactive grid cells are rejected before tetrahedral polygonization.
 - Leaf blades are single-sided geometry rendered with a two-sided material.

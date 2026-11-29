@@ -129,3 +129,8 @@ V5 ruled out the 1e-6 interpolation denominator fallback and near-isovalue grid 
 ## V6 host result and V7 connectivity diagnostics
 
 Host validation of V6 reported 10,232 emitted triangles, zero rejected degenerate facets, zero open edges, zero non-manifold edges, and 10 connected components. The manifold-closure gate now passes; the single-component gate still fails. V7 adds per-component vertex counts and axis-aligned bounds to distinguish detached branch shells from local extraction artifacts. The geometry algorithm is unchanged in this diagnostic step.
+
+
+## V8 diagnostic refinement
+
+V7 localized the topology defect: one component contains 4,972 of 5,134 vertices; nine detached closed components contain only 14 or 26 vertices each. V8 adds each component centroid and its nearest tapered skeleton segment (including signed radial surface distance). This is diagnostic only and does not alter generation geometry. The nearest-segment metric is a correlation aid, not proof of causation, because the implicit field is a smooth union of all segments.

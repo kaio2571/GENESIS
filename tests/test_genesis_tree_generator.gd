@@ -24,6 +24,15 @@ func _surface_arrays(mesh: Mesh) -> Array:
 	return mesh.surface_get_arrays(0)
 
 
+func _mesh_signature(mesh: Mesh) -> int:
+	var arrays := _surface_arrays(mesh)
+	if arrays.is_empty():
+		return 0
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	return hash(vertices) ^ hash(indices)
+
+
 func _mesh_equal(first: Mesh, second: Mesh) -> bool:
 	if first == null or second == null:
 		return false
@@ -178,6 +187,8 @@ func _run() -> void:
 	var foliage_arrays := _surface_arrays(foliage)
 	var wood_vertices: PackedVector3Array = wood_arrays[Mesh.ARRAY_VERTEX] if not wood_arrays.is_empty() else PackedVector3Array()
 	var wood_indices: PackedInt32Array = wood_arrays[Mesh.ARRAY_INDEX] if not wood_arrays.is_empty() else PackedInt32Array()
+	var first_wood_signature := _mesh_signature(wood)
+	var first_foliage_signature := _mesh_signature(foliage)
 	var leaf_vertices: PackedVector3Array = foliage_arrays[Mesh.ARRAY_VERTEX] if not foliage_arrays.is_empty() else PackedVector3Array()
 
 	_check(wood != null and foliage != null, "generator returns wood and foliage meshes")
@@ -195,7 +206,7 @@ func _run() -> void:
 	_check(int(first.get("branch_count", 0)) == 21, "branch skeleton contains trunk and 20 branch segments")
 	_check(int(first.get("foliage_cluster_count", 0)) == 13, "foliage uses 13 deterministic distribution clusters")
 	_check(int(first.get("leaf_count", 0)) == 130, "foliage contains 130 leaf blades")
-	_check(str(first.get("wood_generation", "")) == "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V1", "wood generation method is explicit")
+	_check(str(first.get("wood_generation", "")) == "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V2", "wood generation method is explicit")
 	_check(bool(first.get("wood_is_single_surface", false)), "generator reports one continuous wood surface")
 
 	var repeated: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
@@ -215,8 +226,8 @@ func _run() -> void:
 	await process_frame
 
 	var alternate: Dictionary = GenesisTreeGenerator.build_meshes(20261129)
-	_check(not _mesh_equal(null, alternate.get("trunk_and_branches")), "alternate seed generates wood geometry")
-	_check(not _mesh_equal(null, alternate.get("foliage_clusters")), "alternate seed generates foliage geometry")
+	_check(_mesh_signature(alternate.get("trunk_and_branches")) != first_wood_signature, "alternate seed changes wood geometry")
+	_check(_mesh_signature(alternate.get("foliage_clusters")) != first_foliage_signature, "alternate seed changes foliage geometry")
 	_check(int(alternate.get("branch_count", 0)) == 21, "alternate seed preserves branch hierarchy size")
 	alternate.clear()
 

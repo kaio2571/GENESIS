@@ -570,8 +570,7 @@ static func _populate_trees(
     crown_material.albedo_color = Color(0.20, 0.38, 0.16)
     crown_material.vertex_color_use_as_albedo = true
     crown_material.roughness = 0.95
-    # Leaf blades are single-sided geometry; render both sides without
-    # duplicating every triangle in the shared foliage mesh.
+    # Keep canopy surfaces visible from both sides in the shared MultiMesh.
     crown_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
     var positions: Array[Dictionary] = []

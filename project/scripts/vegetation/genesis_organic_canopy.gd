@@ -38,11 +38,15 @@ static func _build_centers(
 ) -> Array[Vector3]:
 	var centers: Array[Vector3] = []
 	centers.append(CROWN_CENTER)
-	var candidate_tips: Array[Vector3] = []
+	var parented_indices: Dictionary = {}
 	for segment in skeleton:
 		var parent_index := int(segment.get("parent_index", -1))
 		if parent_index >= 0:
-			candidate_tips.append(segment["finish"])
+			parented_indices[parent_index] = true
+	var candidate_tips: Array[Vector3] = []
+	for segment_index in range(skeleton.size()):
+		if not parented_indices.has(segment_index):
+			candidate_tips.append(skeleton[segment_index]["finish"])
 	candidate_tips.sort_custom(func(a: Vector3, b: Vector3) -> bool:
 		return atan2(a.z, a.x) < atan2(b.z, b.x)
 	)
@@ -98,8 +102,8 @@ static func _append_deformed_volume(
 			var color_variation := 0.94 + 0.06 * sin(phase + float(latitude * 3 + longitude) * 0.31)
 			var green := clampf(tint * color_variation, 0.72, 1.18)
 			var color := Color(0.16 * green, 0.43 * green, 0.12 * green, 1.0)
-			_emit_triangle(tool, points[a], points[b], points[c], color)
-			_emit_triangle(tool, points[a], points[c], points[d], color)
+			_emit_triangle(tool, points[a], points[c], points[b], color)
+			_emit_triangle(tool, points[a], points[d], points[c], color)
 
 
 static func _emit_triangle(

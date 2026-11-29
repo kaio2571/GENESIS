@@ -61,3 +61,5 @@ Notable changes to GENESIS are documented here.
 - Procedural tree V4: canonical scalar-grid edge intersection cache added to eliminate floating-point disagreement between shared tetrahedral edges; topology validation pending.
 
 - Procedural tree V5: add extraction diagnostics and remove the 1e-6 interpolation denominator cutoff; local Godot validation pending.
+
+- Procedural tree V6: reduce the face-degeneracy rejection threshold by ten orders of magnitude to test whether discarded small facets caused the 39 open edges; local Godot validation pending.

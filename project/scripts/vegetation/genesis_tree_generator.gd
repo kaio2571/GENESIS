@@ -32,7 +32,8 @@ static func build_meshes(seed_value: int = 1) -> Dictionary:
 	rng.seed = seed_value
 
 	var skeleton := _build_skeleton(rng)
-	var wood_mesh := _build_continuous_wood_mesh(skeleton)
+	var wood_diagnostics: Dictionary = {}
+	var wood_mesh := _build_continuous_wood_mesh(skeleton, wood_diagnostics)
 	var foliage_mesh := _build_leaf_mesh(rng)
 
 	return {
@@ -43,7 +44,8 @@ static func build_meshes(seed_value: int = 1) -> Dictionary:
 		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
 		"leaf_count": FOLIAGE_CLUSTER_COUNT * LEAVES_PER_CLUSTER,
 		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V4",
-		"wood_is_single_surface": wood_mesh != null and wood_mesh.get_surface_count() == 1
+		"wood_is_single_surface": wood_mesh != null and wood_mesh.get_surface_count() == 1,
+		"wood_diagnostics": wood_diagnostics
 	}
 
 
@@ -116,7 +118,10 @@ static func _add_segment(
 	return segments.size() - 1
 
 
-static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMesh:
+static func _build_continuous_wood_mesh(
+	segments: Array[Dictionary],
+	diagnostics: Dictionary
+) -> ArrayMesh:
 	var dimensions := WOOD_BOUNDS_MAX - WOOD_BOUNDS_MIN
 	var nx := int(ceil(dimensions.x / WOOD_VOXEL_SIZE_M)) + 1
 	var ny := int(ceil(dimensions.y / WOOD_VOXEL_SIZE_M)) + 1
@@ -129,6 +134,8 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 
 	var field := PackedFloat32Array()
 	field.resize(nx * ny * nz)
+	var exact_zero_samples := 0
+	var near_zero_samples := 0
 	for z in range(nz):
 		for y in range(ny):
 			for x in range(nx):
@@ -137,12 +144,26 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 					float(y) * spacing.y,
 					float(z) * spacing.z
 				)
-				field[_field_index(x, y, z, nx, ny)] = _wood_distance(point, segments)
+				var sample := _wood_distance(point, segments)
+				field[_field_index(x, y, z, nx, ny)] = sample
+				if sample == 0.0:
+					exact_zero_samples += 1
+				if absf(sample) <= 0.000001:
+					near_zero_samples += 1
 
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
 	var vertex_lookup: Dictionary = {}
 	var intersection_cache: Dictionary = {}
+	var counters := {
+		"candidate_triangles": 0,
+		"emitted_triangles": 0,
+		"degenerate_area_rejections": 0,
+		"duplicate_index_rejections": 0,
+		"near_equal_interpolation_edges": 0,
+		"intersection_cache_hits": 0,
+		"intersection_cache_misses": 0
+	}
 	for z in range(nz - 1):
 		for y in range(ny - 1):
 			for x in range(nx - 1):
@@ -174,7 +195,7 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 					continue
 				for tetra in TETRAHEDRA:
 					_polygonize_tetra(
-						vertices, indices, vertex_lookup, intersection_cache,
+						vertices, indices, vertex_lookup, intersection_cache, counters,
 						cube_positions, cube_values, cube_lattice_indices, tetra
 					)
 
@@ -193,6 +214,14 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 	for vertex_index in range(normals.size()):
 		normals[vertex_index] = normals[vertex_index].normalized()
 
+	diagnostics.merge({
+		"grid_dimensions": [nx, ny, nz],
+		"grid_sample_count": field.size(),
+		"exact_zero_samples": exact_zero_samples,
+		"near_zero_samples_1e-6": near_zero_samples,
+		"intersection_cache_size": intersection_cache.size()
+}, true)
+	diagnostics.merge(counters, true)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -236,6 +265,7 @@ static func _polygonize_tetra(
 	indices: PackedInt32Array,
 	vertex_lookup: Dictionary,
 	intersection_cache: Dictionary,
+	counters: Dictionary,
 	positions: Array[Vector3],
 	values: PackedFloat32Array,
 	lattice_indices: PackedInt32Array,
@@ -267,18 +297,18 @@ static func _polygonize_tetra(
 		var a := inside[0]
 		_emit_triangle(
 			vertices, indices, vertex_lookup,
-			_cached_intersection(positions, values, lattice_indices, a, outside[0], intersection_cache),
-			_cached_intersection(positions, values, lattice_indices, a, outside[1], intersection_cache),
-			_cached_intersection(positions, values, lattice_indices, a, outside[2], intersection_cache),
+			_cached_intersection(positions, values, lattice_indices, a, outside[0], intersection_cache, counters),
+			_cached_intersection(positions, values, lattice_indices, a, outside[1], intersection_cache, counters),
+			_cached_intersection(positions, values, lattice_indices, a, outside[2], intersection_cache, counters),
 			outward_direction
 		)
 	elif inside.size() == 3:
 		var a := outside[0]
 		_emit_triangle(
 			vertices, indices, vertex_lookup,
-			_cached_intersection(positions, values, lattice_indices, a, inside[0], intersection_cache),
-			_cached_intersection(positions, values, lattice_indices, a, inside[1], intersection_cache),
-			_cached_intersection(positions, values, lattice_indices, a, inside[2], intersection_cache),
+			_cached_intersection(positions, values, lattice_indices, a, inside[0], intersection_cache, counters),
+			_cached_intersection(positions, values, lattice_indices, a, inside[1], intersection_cache, counters),
+			_cached_intersection(positions, values, lattice_indices, a, inside[2], intersection_cache, counters),
 			outward_direction
 		)
 	else:
@@ -286,12 +316,12 @@ static func _polygonize_tetra(
 		var b := inside[1]
 		var c := outside[0]
 		var d := outside[1]
-		var ac := _cached_intersection(positions, values, lattice_indices, a, c, intersection_cache)
-		var ad := _cached_intersection(positions, values, lattice_indices, a, d, intersection_cache)
-		var bc := _cached_intersection(positions, values, lattice_indices, b, c, intersection_cache)
-		var bd := _cached_intersection(positions, values, lattice_indices, b, d, intersection_cache)
-		_emit_triangle(vertices, indices, vertex_lookup, ac, ad, bd, outward_direction)
-		_emit_triangle(vertices, indices, vertex_lookup, ac, bd, bc, outward_direction)
+		var ac := _cached_intersection(positions, values, lattice_indices, a, c, intersection_cache, counters)
+		var ad := _cached_intersection(positions, values, lattice_indices, a, d, intersection_cache, counters)
+		var bc := _cached_intersection(positions, values, lattice_indices, b, c, intersection_cache, counters)
+		var bd := _cached_intersection(positions, values, lattice_indices, b, d, intersection_cache, counters)
+		_emit_triangle(vertices, indices, vertex_lookup, ac, ad, bd, outward_direction, counters)
+		_emit_triangle(vertices, indices, vertex_lookup, ac, bd, bc, outward_direction, counters)
 
 
 static func _indexed_vertex(
@@ -315,10 +345,13 @@ static func _emit_triangle(
 	a: Vector3,
 	b: Vector3,
 	c: Vector3,
-	outward_direction: Vector3
+	outward_direction: Vector3,
+	counters: Dictionary
 ) -> void:
+	counters["candidate_triangles"] = int(counters["candidate_triangles"]) + 1
 	var face_normal := (b - a).cross(c - a)
 	if face_normal.length_squared() <= 0.00000000000001:
+		counters["degenerate_area_rejections"] = int(counters["degenerate_area_rejections"]) + 1
 		return
 	if face_normal.dot(outward_direction) < 0.0:
 		var swap := b
@@ -328,10 +361,12 @@ static func _emit_triangle(
 	var index_b := _indexed_vertex(vertices, vertex_lookup, b)
 	var index_c := _indexed_vertex(vertices, vertex_lookup, c)
 	if index_a == index_b or index_b == index_c or index_c == index_a:
+		counters["duplicate_index_rejections"] = int(counters["duplicate_index_rejections"]) + 1
 		return
 	indices.append(index_a)
 	indices.append(index_b)
 	indices.append(index_c)
+	counters["emitted_triangles"] = int(counters["emitted_triangles"]) + 1
 
 
 static func _cached_intersection(
@@ -340,7 +375,8 @@ static func _cached_intersection(
 	lattice_indices: PackedInt32Array,
 	corner_a: int,
 	corner_b: int,
-	cache: Dictionary
+	cache: Dictionary,
+	counters: Dictionary
 ) -> Vector3:
 	var lattice_a := int(lattice_indices[corner_a])
 	var lattice_b := int(lattice_indices[corner_b])
@@ -348,7 +384,9 @@ static func _cached_intersection(
 	var high := maxi(lattice_a, lattice_b)
 	var key := "%d:%d" % [low, high]
 	if cache.has(key):
+		counters["intersection_cache_hits"] = int(counters["intersection_cache_hits"]) + 1
 		return cache[key]
+	counters["intersection_cache_misses"] = int(counters["intersection_cache_misses"]) + 1
 	var point: Vector3
 	if lattice_a <= lattice_b:
 		point = _intersection(
@@ -367,7 +405,7 @@ static func _cached_intersection(
 static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float) -> Vector3:
 	var denominator := value_a - value_b
 	var t := 0.5
-	if absf(denominator) > 0.000001:
+	if denominator != 0.0:
 		t = clampf(value_a / denominator, 0.0, 1.0)
 	return a.lerp(b, t).snapped(Vector3.ONE * 0.00001)
 

@@ -11,9 +11,6 @@ const FOLIAGE_CLUSTER_COUNT: int = 13
 const LEAVES_PER_CLUSTER: int = 10
 const WOOD_VOXEL_SIZE_M: float = 0.055
 const WOOD_BLEND_RADIUS_M: float = 0.075
-# A sub-voxel isovalue offset avoids exact-zero lattice samples, which make
-# tetrahedral case classification ambiguous and can collapse boundary faces.
-const WOOD_ISOSURFACE_BIAS_M: float = 0.0001
 
 const WOOD_BOUNDS_MIN := Vector3(-1.30, -1.25, -1.30)
 const WOOD_BOUNDS_MAX := Vector3(1.30, 1.72, 1.30)
@@ -45,7 +42,7 @@ static func build_meshes(seed_value: int = 1) -> Dictionary:
 		"branch_skeleton": skeleton,
 		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
 		"leaf_count": FOLIAGE_CLUSTER_COUNT * LEAVES_PER_CLUSTER,
-		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V2",
+		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V3",
 		"wood_is_single_surface": wood_mesh != null and wood_mesh.get_surface_count() == 1
 	}
 
@@ -140,7 +137,7 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 					float(y) * spacing.y,
 					float(z) * spacing.z
 				)
-				field[_field_index(x, y, z, nx, ny)] = _wood_distance(point, segments) - WOOD_ISOSURFACE_BIAS_M
+				field[_field_index(x, y, z, nx, ny)] = _wood_distance(point, segments)
 
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
@@ -180,7 +177,7 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 		var b: Vector3 = vertices[indices[triangle_start + 1]]
 		var c: Vector3 = vertices[indices[triangle_start + 2]]
 		var face_normal := (b - a).cross(c - a)
-		if face_normal.length_squared() > 0.0000001:
+		if face_normal.length_squared() > 0.00000000000001:
 			face_normal = face_normal.normalized()
 			normals[indices[triangle_start]] += face_normal
 			normals[indices[triangle_start + 1]] += face_normal
@@ -311,7 +308,7 @@ static func _emit_triangle(
 	outward_direction: Vector3
 ) -> void:
 	var face_normal := (b - a).cross(c - a)
-	if face_normal.length_squared() <= 0.0000001:
+	if face_normal.length_squared() <= 0.00000000000001:
 		return
 	if face_normal.dot(outward_direction) < 0.0:
 		var swap := b

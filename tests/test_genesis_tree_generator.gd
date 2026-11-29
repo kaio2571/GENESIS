@@ -313,6 +313,17 @@ func _run() -> void:
 	_check(_mesh_signature(alternate.get("foliage_clusters")) != first_foliage_signature, "alternate seed changes foliage geometry")
 	_check(int(alternate.get("branch_count", 0)) == 21, "alternate seed preserves branch hierarchy size")
 	alternate.clear()
+	await process_frame
+
+	# Diagnostic-only 2x linear refinement: 0.0275 m target spacing.
+	# Do not change the production default until topology and cost are measured.
+	var refined: Dictionary = GenesisTreeGenerator.build_meshes(20261128, 0.0275)
+	var refined_wood: Mesh = refined.get("trunk_and_branches")
+	print("WOOD_REFINED_TOPOLOGY: %s" % JSON.stringify(_wood_topology_report(refined_wood)))
+	print("WOOD_REFINED_DIAGNOSTICS: %s" % JSON.stringify(refined.get("wood_diagnostics", {})))
+	refined.clear()
+	refined_wood = null
+	await process_frame
 
 	print("GENESIS TREE GENERATOR TESTS")
 	print("Passed: %d | Failed: %d" % [passed, failed])

@@ -1,9 +1,9 @@
 # GenesisTreeGenerator v0.1
 
-**Status:** implementation proposed on `feature/procedural-tree-geometry-v1`; local Godot validation pending.  
+**Status:** Superseded by `GENESIS_TREE_GENERATOR_V0_2.md`; retained as a historical record of the rejected prototype.  
 **Scope:** procedural trunk, branch and foliage-cluster geometry for the current temperate prototype.
 
-## Motivation
+## Historical motivation
 
 The previous renderer represented every tree with one low-segment cylinder and one low-poly sphere. This was inexpensive, but produced repeated lollipop-like silhouettes and no visible branch hierarchy.
 

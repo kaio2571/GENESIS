@@ -167,9 +167,10 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 				if cube_min > 0.0 or cube_max < 0.0:
 					continue
 				for tetra in TETRAHEDRA:
-					_polygonize_tetra(tool, cube_positions, cube_values, tetra, segments)
+					_polygonize_tetra(tool, cube_positions, cube_values, tetra)
 
 	tool.index()
+	tool.generate_normals()
 	var mesh := tool.commit() as ArrayMesh
 	return mesh
 
@@ -205,8 +206,7 @@ static func _polygonize_tetra(
 	tool: SurfaceTool,
 	positions: Array[Vector3],
 	values: PackedFloat32Array,
-	tetra: Array,
-	segments: Array[Dictionary]
+	tetra: Array
 ) -> void:
 	var inside: Array[int] = []
 	var outside: Array[int] = []
@@ -220,14 +220,24 @@ static func _polygonize_tetra(
 	if inside.is_empty() or outside.is_empty():
 		return
 
+	var inside_center := Vector3.ZERO
+	var outside_center := Vector3.ZERO
+	for corner_index in inside:
+		inside_center += positions[corner_index]
+	inside_center /= float(inside.size())
+	for corner_index in outside:
+		outside_center += positions[corner_index]
+	outside_center /= float(outside.size())
+	var outward_direction := outside_center - inside_center
+
 	if inside.size() == 1:
 		var a := inside[0]
 		_emit_triangle(
 			tool,
 			_intersection(positions[a], positions[outside[0]], values[a], values[outside[0]]),
 			_intersection(positions[a], positions[outside[1]], values[a], values[outside[1]]),
-			_intersection(positions[a], positions[outside[2]], values[a], values[outside[2]]),
-			segments
+			_intersection(positions[a], positions[outside[2]], values[a], values[outside[2]])
+			, outward_direction
 		)
 	elif inside.size() == 3:
 		var a := outside[0]
@@ -247,8 +257,8 @@ static func _polygonize_tetra(
 		var ad := _intersection(positions[a], positions[d], values[a], values[d])
 		var bc := _intersection(positions[b], positions[c], values[b], values[c])
 		var bd := _intersection(positions[b], positions[d], values[b], values[d])
-		_emit_triangle(tool, ac, ad, bd, segments)
-		_emit_triangle(tool, ac, bd, bc, segments)
+		_emit_triangle(tool, ac, ad, bd, outward_direction)
+		_emit_triangle(tool, ac, bd, bc, outward_direction)
 
 
 static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float) -> Vector3:
@@ -259,45 +269,22 @@ static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float
 	return a.lerp(b, t).snapped(Vector3.ONE * 0.00001)
 
 
-static func _estimate_normal(point: Vector3, segments: Array[Dictionary]) -> Vector3:
-	const EPSILON := 0.012
-	var dx := (
-		_wood_distance(point + Vector3.RIGHT * EPSILON, segments)
-		- _wood_distance(point - Vector3.RIGHT * EPSILON, segments)
-	)
-	var dy := (
-		_wood_distance(point + Vector3.UP * EPSILON, segments)
-		- _wood_distance(point - Vector3.UP * EPSILON, segments)
-	)
-	var dz := (
-		_wood_distance(point + Vector3.BACK * EPSILON, segments)
-		- _wood_distance(point - Vector3.BACK * EPSILON, segments)
-	)
-	var normal := Vector3(dx, dy, dz).normalized()
-	return normal if normal.length_squared() > 0.5 else Vector3.UP
-
-
 static func _emit_triangle(
 	tool: SurfaceTool,
 	a: Vector3,
 	b: Vector3,
 	c: Vector3,
-	segments: Array[Dictionary]
+	outward_direction: Vector3
 ) -> void:
-	var center := (a + b + c) / 3.0
-	var normal := _estimate_normal(center, segments)
 	var face_normal := (b - a).cross(c - a)
 	if face_normal.length_squared() <= 0.0000001:
 		return
-	if face_normal.dot(normal) < 0.0:
+	if face_normal.dot(outward_direction) < 0.0:
 		var swap := b
 		b = c
 		c = swap
-	tool.set_normal(_estimate_normal(a, segments))
 	tool.add_vertex(a)
-	tool.set_normal(_estimate_normal(b, segments))
 	tool.add_vertex(b)
-	tool.set_normal(_estimate_normal(c, segments))
 	tool.add_vertex(c)
 
 

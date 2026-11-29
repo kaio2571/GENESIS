@@ -27,13 +27,16 @@ const TETRAHEDRA = [
 ]
 
 
-static func build_meshes(seed_value: int = 1) -> Dictionary:
+static func build_meshes(
+	seed_value: int = 1,
+	wood_voxel_size_m: float = WOOD_VOXEL_SIZE_M
+) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 
 	var skeleton := _build_skeleton(rng)
 	var wood_diagnostics: Dictionary = {}
-	var wood_mesh := _build_continuous_wood_mesh(skeleton, wood_diagnostics)
+	var wood_mesh := _build_continuous_wood_mesh(skeleton, wood_diagnostics, wood_voxel_size_m)
 	var foliage_mesh := _build_leaf_mesh(rng)
 
 	return {
@@ -120,12 +123,16 @@ static func _add_segment(
 
 static func _build_continuous_wood_mesh(
 	segments: Array[Dictionary],
-	diagnostics: Dictionary
+	diagnostics: Dictionary,
+	voxel_size_m: float = WOOD_VOXEL_SIZE_M
 ) -> ArrayMesh:
+	if not is_finite(voxel_size_m) or voxel_size_m <= 0.0:
+		push_error("Wood voxel size must be finite and positive.")
+		return null
 	var dimensions := WOOD_BOUNDS_MAX - WOOD_BOUNDS_MIN
-	var nx := int(ceil(dimensions.x / WOOD_VOXEL_SIZE_M)) + 1
-	var ny := int(ceil(dimensions.y / WOOD_VOXEL_SIZE_M)) + 1
-	var nz := int(ceil(dimensions.z / WOOD_VOXEL_SIZE_M)) + 1
+	var nx := int(ceil(dimensions.x / voxel_size_m)) + 1
+	var ny := int(ceil(dimensions.y / voxel_size_m)) + 1
+	var nz := int(ceil(dimensions.z / voxel_size_m)) + 1
 	var spacing := Vector3(
 		dimensions.x / float(nx - 1),
 		dimensions.y / float(ny - 1),
@@ -216,6 +223,8 @@ static func _build_continuous_wood_mesh(
 
 	diagnostics.merge({
 		"negative_field_connectivity": _negative_field_connectivity(field, nx, ny, nz),
+		"voxel_size_requested_m": voxel_size_m,
+		"voxel_spacing_actual_m": [spacing.x, spacing.y, spacing.z],
 		"grid_dimensions": [nx, ny, nz],
 		"grid_sample_count": field.size(),
 		"exact_zero_samples": exact_zero_samples,

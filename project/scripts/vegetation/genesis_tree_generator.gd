@@ -9,7 +9,7 @@ const BRANCH_COUNT: int = 5
 const SECONDARY_BRANCHES_PER_PRIMARY: int = 2
 const FOLIAGE_CLUSTER_COUNT: int = 13
 const LEAVES_PER_CLUSTER: int = 10
-const WOOD_VOXEL_SIZE_M: float = 0.085
+const WOOD_VOXEL_SIZE_M: float = 0.055
 const WOOD_BLEND_RADIUS_M: float = 0.075
 
 const WOOD_BOUNDS_MIN := Vector3(-1.30, -1.25, -1.30)
@@ -21,7 +21,7 @@ const CUBE_CORNERS: Array[Vector3] = [
 	Vector3(0, 0, 1), Vector3(1, 0, 1),
 	Vector3(1, 1, 1), Vector3(0, 1, 1)
 ]
-const TETRAHEDRA: Array[Array] = [
+const TETRAHEDRA = [
 	[0, 5, 1, 6], [0, 1, 2, 6], [0, 2, 3, 6],
 	[0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6]
 ]
@@ -53,7 +53,7 @@ static func _build_skeleton(rng: RandomNumberGenerator) -> Array[Dictionary]:
 		segments,
 		Vector3(0.0, -1.0, 0.0),
 		Vector3(0.0, 1.08, 0.0),
-		0.115, 0.035, -1, 0.92, 0.0
+		0.120, 0.040, -1, 0.92, 0.0
 	)
 
 	for branch_index in range(BRANCH_COUNT):
@@ -68,10 +68,10 @@ static func _build_skeleton(rng: RandomNumberGenerator) -> Array[Dictionary]:
 			0.0, start_height + rng.randf_range(0.72, 0.90), 0.0
 		)
 		var primary_parent := _add_segment(
-			segments, start, elbow, 0.070, 0.040, 0, 0.68, rng.randf_range(0.0, TAU)
+			segments, start, elbow, 0.080, 0.045, 0, 0.68, rng.randf_range(0.0, TAU)
 		)
 		var secondary_parent := _add_segment(
-			segments, elbow, tip, 0.040, 0.016, primary_parent, 0.54, rng.randf_range(0.0, TAU)
+			segments, elbow, tip, 0.045, 0.032, primary_parent, 0.54, rng.randf_range(0.0, TAU)
 		)
 
 		for secondary_index in range(SECONDARY_BRANCHES_PER_PRIMARY):
@@ -80,7 +80,7 @@ static func _build_skeleton(rng: RandomNumberGenerator) -> Array[Dictionary]:
 			var secondary_start := elbow.lerp(tip, 0.32 + float(secondary_index) * 0.34)
 			var secondary_tip := secondary_start + radial * rng.randf_range(0.14, 0.26) + side_direction * rng.randf_range(0.16, 0.30) + Vector3.UP * rng.randf_range(0.20, 0.34)
 			_add_segment(
-				segments, secondary_start, secondary_tip, 0.027, 0.008,
+				segments, secondary_start, secondary_tip, 0.040, 0.026,
 				secondary_parent, 0.34, rng.randf_range(0.0, TAU)
 			)
 
@@ -154,6 +154,13 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 					))
 					cube_values[corner] = field[_field_index(cx, cy, cz, nx, ny)]
 
+				var cube_min := INF
+				var cube_max := -INF
+				for value in cube_values:
+					cube_min = minf(cube_min, value)
+					cube_max = maxf(cube_max, value)
+				if cube_min > 0.0 or cube_max < 0.0:
+					continue
 				for tetra in TETRAHEDRA:
 					_polygonize_tetra(tool, cube_positions, cube_values, tetra, segments)
 

@@ -64,7 +64,7 @@ The NVIDIA chapter is an animation/rendering reference, not a prescription for i
 
 - The implicit wood field is sampled and polygonized once per world generation, not once per tree.
 - The resulting wood and foliage meshes are shared by MultiMesh instances.
-- Wood field voxel spacing is 0.085 m.
+- Wood field voxel spacing is 0.055 m. Inactive grid cells are rejected before tetrahedral polygonization.
 - Leaf blades are single-sided geometry rendered with a two-sided material.
 - No per-leaf scene nodes are created.
 

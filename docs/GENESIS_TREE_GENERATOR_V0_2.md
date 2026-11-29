@@ -114,3 +114,8 @@ After v0.2 passes host validation:
 ## V4 topology correction
 
 The isosurface extractor now caches every edge intersection by the canonical pair of scalar-grid vertex indices. Neighboring tetrahedra and cubes therefore reuse the exact same intersection coordinate for a shared grid edge, rather than independently interpolating and attempting to weld floating-point positions afterward. This targets the sub-millimetre boundary fragments observed in V3. The closed-manifold and connected-component gates remain mandatory; this change is not considered validated until the local Godot test passes.
+
+
+## V5 numerical diagnostics
+
+V4 produced exactly the same vertex, triangle, boundary-edge and connected-component counts as V3, so canonical edge caching did not address the observed defect. V5 adds extraction counters for candidate/emitted triangles, degenerate-area and duplicate-index rejections, near-equal scalar edge interpolation, exact/near-zero grid samples, and cache hit/miss counts. It also removes the arbitrary 1e-6 denominator cutoff in edge interpolation: the midpoint fallback is now used only when the denominator is exactly zero. This is an isolated numerical correction, not yet validated on the host. The new diagnostics are intended to identify whether remaining boundary defects arise from degenerate facets, scalar samples near the isovalue, or topology/connectivity in the sampled field.

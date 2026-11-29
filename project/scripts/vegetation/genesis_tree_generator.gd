@@ -220,7 +220,7 @@ static func _build_continuous_wood_mesh(
 		"exact_zero_samples": exact_zero_samples,
 		"near_zero_samples_1e-6": near_zero_samples,
 		"intersection_cache_size": intersection_cache.size()
-}, true)
+	}, true)
 	diagnostics.merge(counters, true)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)

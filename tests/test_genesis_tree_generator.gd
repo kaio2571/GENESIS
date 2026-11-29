@@ -29,7 +29,9 @@ func _mesh_signature(mesh: Mesh) -> int:
 	if arrays.is_empty():
 		return 0
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var indices := PackedInt32Array()
+	if arrays[Mesh.ARRAY_INDEX] != null:
+		indices = arrays[Mesh.ARRAY_INDEX]
 	return hash(vertices) ^ hash(indices)
 
 

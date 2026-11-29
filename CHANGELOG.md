@@ -5,6 +5,16 @@ Notable changes to GENESIS are documented here.
 ## [Unreleased]
 
 ### Added
+- Added tetrahedral-complex connectivity diagnostics alongside 6/18/26 voxel-neighbor diagnostics.
+- Added a synthetic test for diagonal-only voxel contact versus actual tetrahedral-edge connectivity.
+- Extended the wood-resolution probe with tetrahedral components, exact-zero samples and polygonization counters.
+- Documented the tree topology investigation, research basis and acceptance gates in docs/GENESIS_TREE_TOPOLOGY_AUDIT_V1.md.
+
+### Validation status
+- Source changes are published on feature/tree-topology-audit-v1.
+- Local Godot execution is pending; no new test pass is claimed.
+
+### Added
 - `GenesisTreeGenerator` v0.2: smooth-union implicit wood surface with indexed shared vertices.
 - Deterministic branch hierarchy metadata (parent, stiffness and phase) for future GPU wind deformation.
 - 130 individual leaf blades distributed through 13 deterministic crown regions.

@@ -1,6 +1,8 @@
 extends RefCounted
 class_name GenesisTreeGenerator
 
+const GenesisOrganicCanopy = preload("res://scripts/vegetation/genesis_organic_canopy.gd")
+
 # Geometry is generated once per world and shared by MultiMesh instances.
 # The wood surface is extracted from a smooth union of tapered branch capsules.
 # This creates one continuous implicit surface instead of overlapping cylinders.
@@ -37,7 +39,7 @@ static func build_meshes(
 	var skeleton := _build_skeleton(rng)
 	var wood_diagnostics: Dictionary = {}
 	var wood_mesh := _build_continuous_wood_mesh(skeleton, wood_diagnostics, wood_voxel_size_m)
-	var foliage_mesh := _build_leaf_mesh(rng)
+	var foliage_mesh := GenesisOrganicCanopy.build_mesh(seed_value, skeleton)
 
 	return {
 		"trunk_and_branches": wood_mesh,
@@ -45,7 +47,9 @@ static func build_meshes(
 		"branch_count": skeleton.size(),
 		"branch_skeleton": skeleton,
 		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
-		"leaf_count": FOLIAGE_CLUSTER_COUNT * LEAVES_PER_CLUSTER,
+		"leaf_count": 0,
+		"canopy_volume_count": GenesisOrganicCanopy.CANOPY_VOLUME_COUNT,
+		"foliage_representation": "DEFORMED_OVERLAPPING_ORGANIC_VOLUMES_V1",
 		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V6",
 		"wood_is_single_surface": wood_mesh != null and wood_mesh.get_surface_count() == 1,
 		"wood_diagnostics": wood_diagnostics

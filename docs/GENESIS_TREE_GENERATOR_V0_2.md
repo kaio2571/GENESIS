@@ -109,3 +109,8 @@ After v0.2 passes host validation:
 2. Implement the GPU wind deformation shader using the branch hierarchy and phase/stiffness parameters.
 3. Add distance-aware geometry and simulation LOD.
 4. Introduce species profiles and deterministic per-tree archetype assignment without changing placement RNG.
+
+
+## V4 topology correction
+
+The isosurface extractor now caches every edge intersection by the canonical pair of scalar-grid vertex indices. Neighboring tetrahedra and cubes therefore reuse the exact same intersection coordinate for a shared grid edge, rather than independently interpolating and attempting to weld floating-point positions afterward. This targets the sub-millimetre boundary fragments observed in V3. The closed-manifold and connected-component gates remain mandatory; this change is not considered validated until the local Godot test passes.

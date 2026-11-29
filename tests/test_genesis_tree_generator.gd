@@ -105,7 +105,7 @@ func _wood_is_connected(mesh: Mesh) -> bool:
 	var visited: Dictionary = {0: true}
 	var pending: Array[int] = [0]
 	while not pending.is_empty():
-		var current := pending.pop_back()
+		var current: int = pending.pop_back()
 		for neighbor in adjacency[current]:
 			if not visited.has(neighbor):
 				visited[neighbor] = true

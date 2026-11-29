@@ -200,6 +200,7 @@ func _run() -> void:
 	_check(wood_indices.size() > wood_vertices.size(), "wood surface is indexed and shares welded vertices")
 	var topology := _wood_topology_report(wood)
 	print("WOOD_TOPOLOGY: %s" % JSON.stringify(topology))
+	print("WOOD_DIAGNOSTICS: %s" % JSON.stringify(first.get("wood_diagnostics", {})))
 	_check(int(topology.get("open_edges", -1)) == 0 and int(topology.get("non_manifold_edges", -1)) == 0, "wood surface is a closed manifold with exactly two faces per edge")
 	_check(int(topology.get("components", -1)) == 1, "trunk and branches form one connected mesh component")
 	_check(leaf_vertices.size() > 100, "foliage contains individual leaf-blade geometry")

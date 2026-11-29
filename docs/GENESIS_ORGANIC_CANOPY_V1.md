@@ -37,6 +37,18 @@ where `B`, `M`, and `F` are broad-, medium-, and fine-frequency directional term
 7. Compare generation time, vertex/triangle count, memory, frame time, and draw calls with the leaf-blade version under identical conditions.
 8. Existing tree and world-generation regression suites pass.
 
+## Reproducible host validation
+
+The test scripts are stored at the repository root (`tests/`), outside the Godot project root (`project/`). Therefore, `--script tests/...` is resolved as `res://tests/...` and fails with `File not found`. Run the scripts by absolute filesystem path while keeping `--path project` so their `res://` preloads resolve against the actual Godot project:
+
+```bash
+cd /path/to/GENESIS
+godot --headless --path project --script "$PWD/tests/test_genesis_organic_canopy.gd"
+godot --headless --path project --script "$PWD/tests/test_genesis_tree_generator.gd"
+```
+
+Run the editor only after both headless scripts parse and execute. A crash after a script parse error is not evidence of a canopy rendering defect; first remove the parse error, then repeat editor startup independently and capture its fresh log.
+
 ## Known limitations
 
 - The current prototype uses overlapping closed volumes rather than a fused watertight canopy. This intentionally keeps the first iteration simple; visual seams and excessive blob appearance must be assessed in-engine.

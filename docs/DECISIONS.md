@@ -230,35 +230,50 @@ constitui prova universal para toda configuração, escala ou condição física
 
 A especificação completa está em `docs/GENESIS_ENVIRONMENT_V0_1.md`.
 
-## ADR-005 — Geometria procedural de árvores v0.1
+## ADR-005 — Geometria procedural orgânica de árvores v0.2
 
-**Status:** Implementação em branch; validação local pendente.
+**Status:** Implementação em branch; validação local Godot 4.7.2 pendente.
 
 ### Contexto
 
-A representação anterior utilizava um cilindro de baixa segmentação para o tronco e uma esfera para a copa. Embora eficiente, produzia silhuetas repetitivas e não representava ramificações visíveis.
+A v0.1 foi inspecionada no jogo e rejeitada. Os cilindros eram apenas agregados em uma superfície de renderização, sem fusão geométrica nos encontros entre tronco e galhos. As copas eram agrupamentos de esferas, produzindo silhuetas artificiais e repetitivas.
 
 ### Decisão
 
-Introduzir `GenesisTreeGenerator` como gerador independente de malhas compartilhadas:
-- tronco afilado;
-- cinco ramificações primárias;
-- duas ramificações secundárias por ramo primário;
-- treze agrupamentos de folhagem de baixa segmentação;
-- geração determinística por semente.
+Substituir a construção lenhosa por uma superfície implícita contínua:
+- esqueleto determinístico de 21 segmentos;
+- hierarquia pai-filho, rigidez e fase por segmento;
+- cápsulas afiladas combinadas por smooth-min;
+- amostragem de campo escalar e extração de isosuperfície por tetraedros;
+- normais estimadas pelo gradiente do campo;
+- indexação da malha para compartilhar vértices coincidentes;
+- 130 lâminas foliares distribuídas em 13 regiões de copa.
 
-A integração mantém os nós `TreeTrunks` e `TreeCanopies`, os dois lotes `MultiMesh` e a sequência RNG usada para posicionar árvores. Não altera os arquivos de baseline.
+O modelo mantém os nós MultiMesh `TreeTrunks` e `TreeCanopies`, as transformações de instância e a sequência RNG de posicionamento.
 
-### Limitações
+### Alinhamento com NVIDIA GPU Gems
 
-A versão não implementa ainda colonização espacial completa, perfis de espécies, crescimento biológico, raízes, vento ou LOD. Todas as instâncias compartilham a mesma geometria-base nesta versão.
+A hierarquia de segmentos, pai-filho, rigidez e fase determinística adota fundamentos conceituais de GPU Gems 3, capítulo 6, *GPU-Generated Procedural Wind Animations for Trees*.
+
+A técnica completa de vento da NVIDIA também requer dados de influência por vértice e deformação no vertex shader. Esses elementos ainda não estão implementados. A extração de superfície implícita é uma decisão de construção geométrica da GENESIS, não uma técnica atribuída à NVIDIA.
+
+Referência: https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-6-gpu-generated-procedural-wind-animations-trees
+
+### Consequências
+
+- Tronco e galhos passam a compartilhar uma superfície orgânica fundida, em vez de cilindros sobrepostos.
+- A hierarquia estrutural pode alimentar uma futura etapa de animação por GPU.
+- A folhagem deixa de usar esferas e passa a usar lâminas poligonais.
+- A geração da malha ocorre uma vez por mundo e é compartilhada por MultiMesh.
+- O custo real de geração e renderização ainda precisa ser medido no hardware-alvo.
 
 ### Critérios de aceitação
 
-- testes de geometria e determinismo aprovados;
-- fingerprints de transformação SEED_V1 preservados;
-- regressão completa aprovada;
-- inspeção visual no Godot;
-- comparação de desempenho em condições equivalentes.
+- testes de malha indexada, normais e hierarquia aprovados;
+- determinismo same-seed e variação alternate-seed aprovados;
+- regressão integral e fingerprints SEED_V1 preservados;
+- inspeção visual de perto, média distância e longe;
+- comparação de FPS, frame time, geração, memória e primitivas;
+- ausência de fissuras, junções defeituosas e artefatos de normais.
 
-A especificação está em `docs/GENESIS_TREE_GENERATOR_V0_1.md`.
+A especificação está em `docs/GENESIS_TREE_GENERATOR_V0_2.md`. A v0.1 permanece apenas como registro histórico.

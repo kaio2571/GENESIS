@@ -215,6 +215,7 @@ static func _build_continuous_wood_mesh(
 		normals[vertex_index] = normals[vertex_index].normalized()
 
 	diagnostics.merge({
+		"negative_field_components_6_connected": _count_negative_field_components(field, nx, ny, nz),
 		"grid_dimensions": [nx, ny, nz],
 		"grid_sample_count": field.size(),
 		"exact_zero_samples": exact_zero_samples,
@@ -231,6 +232,48 @@ static func _build_continuous_wood_mesh(
 	if not indices.is_empty():
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+static func _count_negative_field_components(
+	field: PackedFloat32Array,
+	nx: int,
+	ny: int,
+	nz: int
+) -> int:
+	var visited := PackedByteArray()
+	visited.resize(field.size())
+	var component_count := 0
+	var pending: Array[int] = []
+	for start_index in range(field.size()):
+		if visited[start_index] != 0 or field[start_index] >= 0.0:
+			continue
+		component_count += 1
+		visited[start_index] = 1
+		pending.append(start_index)
+		while not pending.is_empty():
+			var current: int = pending.pop_back()
+			var x := current % nx
+			var yz := current / nx
+			var y := yz % ny
+			var z := yz / ny
+			var neighbors: Array[int] = []
+			if x > 0:
+				neighbors.append(current - 1)
+			if x + 1 < nx:
+				neighbors.append(current + 1)
+			if y > 0:
+				neighbors.append(current - nx)
+			if y + 1 < ny:
+				neighbors.append(current + nx)
+			if z > 0:
+				neighbors.append(current - nx * ny)
+			if z + 1 < nz:
+				neighbors.append(current + nx * ny)
+			for neighbor in neighbors:
+				if visited[neighbor] == 0 and field[neighbor] < 0.0:
+					visited[neighbor] = 1
+					pending.append(neighbor)
+	return component_count
 
 
 static func _field_index(x: int, y: int, z: int, nx: int, ny: int) -> int:

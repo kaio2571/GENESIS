@@ -81,10 +81,27 @@ func _wood_topology_report(mesh: Mesh) -> Dictionary:
 			adjacency[second_index].append(first_index)
 	var open_edges := 0
 	var non_manifold_edges := 0
+	var boundary_samples: Array[Dictionary] = []
+	var boundary_min := Vector3(INF, INF, INF)
+	var boundary_max := Vector3(-INF, -INF, -INF)
+	var boundary_length_sum := 0.0
 	for edge_key in edge_counts:
 		var incidence: int = edge_counts[edge_key]
 		if incidence == 1:
 			open_edges += 1
+			var pair: PackedStringArray = str(edge_key).split(":")
+			var low := int(pair[0])
+			var high := int(pair[1])
+			var point_a: Vector3 = vertices[low]
+			var point_b: Vector3 = vertices[high]
+			boundary_min = boundary_min.min(point_a).min(point_b)
+			boundary_max = boundary_max.max(point_a).max(point_b)
+			boundary_length_sum += point_a.distance_to(point_b)
+			if boundary_samples.size() < 24:
+				boundary_samples.append({
+					"a": [snappedf(point_a.x, 0.001), snappedf(point_a.y, 0.001), snappedf(point_a.z, 0.001)],
+					"b": [snappedf(point_b.x, 0.001), snappedf(point_b.y, 0.001), snappedf(point_b.z, 0.001)]
+				})
 		elif incidence != 2:
 			non_manifold_edges += 1
 	var visited: Dictionary = {}
@@ -107,7 +124,11 @@ func _wood_topology_report(mesh: Mesh) -> Dictionary:
 		"non_manifold_edges": non_manifold_edges,
 		"components": components,
 		"vertex_count": vertices.size(),
-		"triangle_count": indices.size() / 3
+		"triangle_count": indices.size() / 3,
+		"boundary_bounds_min": [boundary_min.x, boundary_min.y, boundary_min.z] if open_edges > 0 else [],
+		"boundary_bounds_max": [boundary_max.x, boundary_max.y, boundary_max.z] if open_edges > 0 else [],
+		"boundary_mean_edge_length": boundary_length_sum / float(open_edges) if open_edges > 0 else 0.0,
+		"boundary_samples": boundary_samples
 	}
 
 

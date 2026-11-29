@@ -11,6 +11,9 @@ const FOLIAGE_CLUSTER_COUNT: int = 13
 const LEAVES_PER_CLUSTER: int = 10
 const WOOD_VOXEL_SIZE_M: float = 0.055
 const WOOD_BLEND_RADIUS_M: float = 0.075
+# A sub-voxel isovalue offset avoids exact-zero lattice samples, which make
+# tetrahedral case classification ambiguous and can collapse boundary faces.
+const WOOD_ISOSURFACE_BIAS_M: float = 0.0001
 
 const WOOD_BOUNDS_MIN := Vector3(-1.30, -1.25, -1.30)
 const WOOD_BOUNDS_MAX := Vector3(1.30, 1.72, 1.30)
@@ -42,7 +45,7 @@ static func build_meshes(seed_value: int = 1) -> Dictionary:
 		"branch_skeleton": skeleton,
 		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
 		"leaf_count": FOLIAGE_CLUSTER_COUNT * LEAVES_PER_CLUSTER,
-		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V1",
+		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V2",
 		"wood_is_single_surface": wood_mesh != null and wood_mesh.get_surface_count() == 1
 	}
 
@@ -137,7 +140,7 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 					float(y) * spacing.y,
 					float(z) * spacing.z
 				)
-				field[_field_index(x, y, z, nx, ny)] = _wood_distance(point, segments)
+				field[_field_index(x, y, z, nx, ny)] = _wood_distance(point, segments) - WOOD_ISOSURFACE_BIAS_M
 
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()

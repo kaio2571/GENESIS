@@ -25,7 +25,7 @@ The render mesh is not assembled from visible overlapping cylinders. Instead:
 3. The resulting scalar field is sampled on a bounded, regular 3D grid.
 4. The zero isosurface is extracted using a consistent six-tetrahedra cube decomposition.
 5. Normals are estimated from the scalar-field gradient.
-6. SurfaceTool indexing merges coincident vertices with matching attributes.
+6. Isosurface intersections are quantized to a 10-micrometre weld tolerance; SurfaceTool indexing merges coincident vertices with matching attributes.
 
 This produces one smooth, indexed wood surface in which trunk and branch junctions are geometrically fused. It is a deterministic implicit-surface approximation, not a full botanical growth solver.
 

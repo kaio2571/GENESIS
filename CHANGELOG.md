@@ -1,3 +1,7 @@
+# Changelog
+
+Notable changes to GENESIS are documented here.
+
 ## [Unreleased]
 
 ### Added

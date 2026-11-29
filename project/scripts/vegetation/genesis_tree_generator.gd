@@ -215,7 +215,7 @@ static func _build_continuous_wood_mesh(
 		normals[vertex_index] = normals[vertex_index].normalized()
 
 	diagnostics.merge({
-		"negative_field_components_6_connected": _count_negative_field_components(field, nx, ny, nz),
+		"negative_field_connectivity": _negative_field_connectivity(field, nx, ny, nz),
 		"grid_dimensions": [nx, ny, nz],
 		"grid_sample_count": field.size(),
 		"exact_zero_samples": exact_zero_samples,
@@ -234,24 +234,25 @@ static func _build_continuous_wood_mesh(
 	return mesh
 
 
-static func _count_negative_field_components(
+static func _negative_field_connectivity(
 	field: PackedFloat32Array,
 	nx: int,
 	ny: int,
 	nz: int
-) -> int:
+) -> Dictionary:
 	var visited := PackedByteArray()
 	visited.resize(field.size())
-	var component_count := 0
+	var sizes_6: Array[int] = []
 	var pending: Array[int] = []
 	for start_index in range(field.size()):
 		if visited[start_index] != 0 or field[start_index] >= 0.0:
 			continue
-		component_count += 1
 		visited[start_index] = 1
 		pending.append(start_index)
+		var component_size := 0
 		while not pending.is_empty():
 			var current: int = pending.pop_back()
+			component_size += 1
 			var x := current % nx
 			var yz := current / nx
 			var y := yz % ny
@@ -273,8 +274,21 @@ static func _count_negative_field_components(
 				if visited[neighbor] == 0 and field[neighbor] < 0.0:
 					visited[neighbor] = 1
 					pending.append(neighbor)
-	return component_count
+		sizes_6.append(component_size)
+	sizes_6.sort()
+	return {
+		"components_6_connected": sizes_6.size(),
+		"component_sample_counts_6_connected": sizes_6,
+		"negative_sample_count": _count_negative_samples(field)
+	}
 
+
+static func _count_negative_samples(field: PackedFloat32Array) -> int:
+	var count := 0
+	for value in field:
+		if value < 0.0:
+			count += 1
+	return count
 
 static func _field_index(x: int, y: int, z: int, nx: int, ny: int) -> int:
 	return (z * ny + y) * nx + x

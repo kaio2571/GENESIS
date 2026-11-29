@@ -139,3 +139,8 @@ V7 localized the topology defect: one component contains 4,972 of 5,134 vertices
 ## V9 diagnostic refinement
 
 V8 found that the nine small closed components have centroids inside the signed-radius estimate of their nearest skeleton segments (approximately -0.0118 m to -0.0214 m). This makes simple spatially detached branches less likely, but does not establish whether these are internal shells, narrow-neck disconnections, or extraction artifacts. V9 adds nearest-segment parent indices and endpoints so each island can be mapped to its exact branch segment. No geometry parameters or extraction behavior are changed.
+
+
+## V10 — sampled-field connectivity
+
+V9 maps every detached shell to a secondary twig segment (indices 3, 8, 12, 15, 16, 19 and 20; some segments have more than one shell). This localizes the issue to twig geometry or its sampled implicit field, not the trunk or primary limbs. V10 adds a six-neighbor connected-component count over negative scalar samples before tetrahedral polygonization. If this count is already greater than one, the sampled field itself is disconnected at the current voxel spacing; if it is one, the disconnection is introduced by polygonization or indexed mesh construction. This is diagnostic only; no radii, blend values, voxel spacing, or generated geometry are changed.

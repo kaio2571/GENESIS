@@ -568,6 +568,7 @@ static func _populate_trees(
 
     var crown_material := StandardMaterial3D.new()
     crown_material.albedo_color = Color(0.20, 0.38, 0.16)
+    crown_material.vertex_color_use_as_albedo = true
     crown_material.roughness = 0.95
     # Leaf blades are single-sided geometry; render both sides without
     # duplicating every triangle in the shared foliage mesh.

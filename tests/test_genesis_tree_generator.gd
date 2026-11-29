@@ -261,7 +261,9 @@ func _run() -> void:
 	# Keep at most two generated tree meshes alive at once. The implicit
 	# surface is intentionally expensive; retaining three full generations
 	# caused unnecessary peak memory pressure during deterministic checks.
+	var build_started_usec := Time.get_ticks_usec()
 	var first: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
+	print("WOOD_BENCHMARK_DEFAULT_FIRST_US: %d" % (Time.get_ticks_usec() - build_started_usec))
 	var wood: Mesh = first.get("trunk_and_branches")
 	var foliage: Mesh = first.get("foliage_clusters")
 	var wood_arrays := _surface_arrays(wood)
@@ -292,7 +294,9 @@ func _run() -> void:
 	_check(str(first.get("wood_generation", "")) == "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V6", "wood generation method is explicit")
 	_check(bool(first.get("wood_is_single_surface", false)), "generator reports one continuous wood surface")
 
+	build_started_usec = Time.get_ticks_usec()
 	var repeated: Dictionary = GenesisTreeGenerator.build_meshes(20261128)
+	print("WOOD_BENCHMARK_DEFAULT_REPEAT_US: %d" % (Time.get_ticks_usec() - build_started_usec))
 	_check(_mesh_equal(wood, repeated.get("trunk_and_branches")), "same seed reproduces wood geometry")
 	_check(_mesh_equal(foliage, repeated.get("foliage_clusters")), "same seed reproduces leaf geometry")
 
@@ -308,7 +312,9 @@ func _run() -> void:
 	leaf_vertices = PackedVector3Array()
 	await process_frame
 
+	build_started_usec = Time.get_ticks_usec()
 	var alternate: Dictionary = GenesisTreeGenerator.build_meshes(20261129)
+	print("WOOD_BENCHMARK_DEFAULT_ALTERNATE_US: %d" % (Time.get_ticks_usec() - build_started_usec))
 	_check(_mesh_signature(alternate.get("trunk_and_branches")) != first_wood_signature, "alternate seed changes wood geometry")
 	_check(_mesh_signature(alternate.get("foliage_clusters")) != first_foliage_signature, "alternate seed changes foliage geometry")
 	_check(int(alternate.get("branch_count", 0)) == 21, "alternate seed preserves branch hierarchy size")
@@ -317,7 +323,9 @@ func _run() -> void:
 
 	# Diagnostic-only 2x linear refinement: 0.0275 m target spacing.
 	# Do not change the production default until topology and cost are measured.
+	build_started_usec = Time.get_ticks_usec()
 	var refined: Dictionary = GenesisTreeGenerator.build_meshes(20261128, 0.0275)
+	print("WOOD_BENCHMARK_REFINED_US: %d" % (Time.get_ticks_usec() - build_started_usec))
 	var refined_wood: Mesh = refined.get("trunk_and_branches")
 	print("WOOD_REFINED_TOPOLOGY: %s" % JSON.stringify(_wood_topology_report(refined_wood)))
 	print("WOOD_REFINED_DIAGNOSTICS: %s" % JSON.stringify(refined.get("wood_diagnostics", {})))

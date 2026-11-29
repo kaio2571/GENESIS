@@ -1,46 +1,20 @@
-# Changelog
-
-Notable changes to GENESIS are documented here.
-
 ## [Unreleased]
 
 ### Added
-- `GenesisTreeGenerator` v0.1: deterministic tapered trunk, branching structure, and clustered foliage meshes.
-- Procedural tree geometry regression tests and world-generation integration assertions.
+- `GenesisTreeGenerator` v0.2: smooth-union implicit wood surface with indexed shared vertices.
+- Deterministic branch hierarchy metadata (parent, stiffness and phase) for future GPU wind deformation.
+- 130 individual leaf blades distributed through 13 deterministic crown regions.
+- Regression assertions for continuous wood geometry, indexed vertices, normals, branch hierarchy and leaf geometry.
 
 ### Changed
-- `WorldGenerator` retains the existing deterministic tree placement and MultiMesh batches while replacing the cylinder/sphere tree geometry.
-- Existing tree node names and captured root transforms remain compatible.
+- Replaced the rejected v0.1 overlapping-cylinder and sphere-cluster prototype.
+- Kept deterministic tree placement, MultiMesh batching, node names and instance transforms.
+- Foliage now uses a two-sided material for single-sided leaf geometry.
 
 ### Validation status
-- Automated and in-engine validation pending on the local Godot 4.7.2 runtime.
+- Remote source and test updates are committed to the feature branch.
+- Godot parser, automated regression, visual inspection and target-hardware profiling remain pending on the local Godot 4.7.2 runtime.
 - Existing SEED_V1 baseline files were not modified.
-
-### Added
-- `GenesisSpatial.world_to_vertex_floor()` for legacy floor-based grid lookup.
-- Anisotropic-grid tests for independent X/Z cell spacing.
-- Shared spatial contract integration in `main.gd` and `WorldGenerator`.
-
-### Changed
-- M002.1 hydrology and terrain mesh obtain grid vertex positions through
-  `GenesisSpatial`.
-- River construction obtains source cell centers and target positions through
-  `GenesisSpatial`.
-- Vegetation sampling uses spatial world bounds.
-- River proximity lookup uses `world_to_vertex_floor()`.
-
-### Compatibility
-- M002.1 remains restricted to square, uniform grids.
-- Existing procedural noise, seed handling, D8 drainage, river geometry,
-  vegetation randomization, and generation parameters were preserved.
-- Historical M002.1 reference seed `20261128` retained matching counts and fingerprints across the Phase 1.2 spatial integration. This comparison predates the independent `SEED_V1` algorithm.
-
-### Validation
-- GenesisSpatial: 25 passed.
-- GenesisUnits: 9 passed.
-- GenesisPhysics: 5 passed.
-- Headless project startup: passed.
-- `git diff --check`: passed.
 
 ## Processo de desenvolvimento — Pipeline de Execução Contínua
 

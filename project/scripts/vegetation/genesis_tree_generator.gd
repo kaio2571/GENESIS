@@ -39,6 +39,7 @@ static func build_meshes(seed_value: int = 1) -> Dictionary:
 		"trunk_and_branches": wood_mesh,
 		"foliage_clusters": foliage_mesh,
 		"branch_count": skeleton.size(),
+		"branch_skeleton": skeleton,
 		"foliage_cluster_count": FOLIAGE_CLUSTER_COUNT,
 		"leaf_count": FOLIAGE_CLUSTER_COUNT * LEAVES_PER_CLUSTER,
 		"wood_generation": "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V1",
@@ -52,7 +53,7 @@ static func _build_skeleton(rng: RandomNumberGenerator) -> Array[Dictionary]:
 		segments,
 		Vector3(0.0, -1.0, 0.0),
 		Vector3(0.0, 1.08, 0.0),
-		0.115, 0.035
+		0.115, 0.035, -1, 0.92, 0.0
 	)
 
 	for branch_index in range(BRANCH_COUNT):
@@ -66,15 +67,22 @@ static func _build_skeleton(rng: RandomNumberGenerator) -> Array[Dictionary]:
 		var tip := radial * rng.randf_range(0.78, 0.98) + Vector3(
 			0.0, start_height + rng.randf_range(0.72, 0.90), 0.0
 		)
-		_add_segment(segments, start, elbow, 0.070, 0.040)
-		_add_segment(segments, elbow, tip, 0.040, 0.016)
+		var primary_parent := _add_segment(
+			segments, start, elbow, 0.070, 0.040, 0, 0.68, rng.randf_range(0.0, TAU)
+		)
+		var secondary_parent := _add_segment(
+			segments, elbow, tip, 0.040, 0.016, primary_parent, 0.54, rng.randf_range(0.0, TAU)
+		)
 
 		for secondary_index in range(SECONDARY_BRANCHES_PER_PRIMARY):
 			var side := -1.0 if secondary_index == 0 else 1.0
 			var side_direction := Vector3(-radial.z, 0.0, radial.x) * side
 			var secondary_start := elbow.lerp(tip, 0.32 + float(secondary_index) * 0.34)
 			var secondary_tip := secondary_start 				+ radial * rng.randf_range(0.14, 0.26) 				+ side_direction * rng.randf_range(0.16, 0.30) 				+ Vector3.UP * rng.randf_range(0.20, 0.34)
-			_add_segment(segments, secondary_start, secondary_tip, 0.027, 0.008)
+			_add_segment(
+				segments, secondary_start, secondary_tip, 0.027, 0.008,
+				secondary_parent, 0.34, rng.randf_range(0.0, TAU)
+			)
 
 	return segments
 
@@ -84,16 +92,23 @@ static func _add_segment(
 	start: Vector3,
 	finish: Vector3,
 	start_radius: float,
-	end_radius: float
-) -> void:
+	end_radius: float,
+	parent_index: int,
+	stiffness: float,
+	phase: float
+) -> int:
 	if start.distance_squared_to(finish) <= 0.000001:
-		return
+		return -1
 	segments.append({
 		"start": start,
 		"finish": finish,
 		"start_radius": start_radius,
-		"end_radius": end_radius
+		"end_radius": end_radius,
+		"parent_index": parent_index,
+		"stiffness": stiffness,
+		"phase": phase
 	})
+	return segments.size() - 1
 
 
 static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMesh:

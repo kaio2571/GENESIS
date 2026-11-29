@@ -142,12 +142,15 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
 	var vertex_lookup: Dictionary = {}
+	var intersection_cache: Dictionary = {}
 	for z in range(nz - 1):
 		for y in range(ny - 1):
 			for x in range(nx - 1):
 				var cube_positions: Array[Vector3] = []
 				var cube_values := PackedFloat32Array()
 				cube_values.resize(8)
+				var cube_lattice_indices := PackedInt32Array()
+				cube_lattice_indices.resize(8)
 				for corner in range(8):
 					var offset: Vector3 = CUBE_CORNERS[corner]
 					var cx := x + int(offset.x)
@@ -158,7 +161,9 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 						float(cy) * spacing.y,
 						float(cz) * spacing.z
 					))
-					cube_values[corner] = field[_field_index(cx, cy, cz, nx, ny)]
+					var lattice_index := _field_index(cx, cy, cz, nx, ny)
+					cube_values[corner] = field[lattice_index]
+					cube_lattice_indices[corner] = lattice_index
 
 				var cube_min := INF
 				var cube_max := -INF
@@ -168,7 +173,10 @@ static func _build_continuous_wood_mesh(segments: Array[Dictionary]) -> ArrayMes
 				if cube_min > 0.0 or cube_max < 0.0:
 					continue
 				for tetra in TETRAHEDRA:
-					_polygonize_tetra(vertices, indices, vertex_lookup, cube_positions, cube_values, tetra)
+					_polygonize_tetra(
+						vertices, indices, vertex_lookup, intersection_cache,
+						cube_positions, cube_values, cube_lattice_indices, tetra
+					)
 
 	var normals := PackedVector3Array()
 	normals.resize(vertices.size())
@@ -227,8 +235,10 @@ static func _polygonize_tetra(
 	vertices: PackedVector3Array,
 	indices: PackedInt32Array,
 	vertex_lookup: Dictionary,
+	intersection_cache: Dictionary,
 	positions: Array[Vector3],
 	values: PackedFloat32Array,
+	lattice_indices: PackedInt32Array,
 	tetra: Array
 ) -> void:
 	var inside: Array[int] = []
@@ -257,18 +267,18 @@ static func _polygonize_tetra(
 		var a := inside[0]
 		_emit_triangle(
 			vertices, indices, vertex_lookup,
-			_intersection(positions[a], positions[outside[0]], values[a], values[outside[0]]),
-			_intersection(positions[a], positions[outside[1]], values[a], values[outside[1]]),
-			_intersection(positions[a], positions[outside[2]], values[a], values[outside[2]]),
+			_cached_intersection(positions, values, lattice_indices, a, outside[0], intersection_cache),
+			_cached_intersection(positions, values, lattice_indices, a, outside[1], intersection_cache),
+			_cached_intersection(positions, values, lattice_indices, a, outside[2], intersection_cache),
 			outward_direction
 		)
 	elif inside.size() == 3:
 		var a := outside[0]
 		_emit_triangle(
 			vertices, indices, vertex_lookup,
-			_intersection(positions[a], positions[inside[0]], values[a], values[inside[0]]),
-			_intersection(positions[a], positions[inside[1]], values[a], values[inside[1]]),
-			_intersection(positions[a], positions[inside[2]], values[a], values[inside[2]]),
+			_cached_intersection(positions, values, lattice_indices, a, inside[0], intersection_cache),
+			_cached_intersection(positions, values, lattice_indices, a, inside[1], intersection_cache),
+			_cached_intersection(positions, values, lattice_indices, a, inside[2], intersection_cache),
 			outward_direction
 		)
 	else:
@@ -276,10 +286,10 @@ static func _polygonize_tetra(
 		var b := inside[1]
 		var c := outside[0]
 		var d := outside[1]
-		var ac := _intersection(positions[a], positions[c], values[a], values[c])
-		var ad := _intersection(positions[a], positions[d], values[a], values[d])
-		var bc := _intersection(positions[b], positions[c], values[b], values[c])
-		var bd := _intersection(positions[b], positions[d], values[b], values[d])
+		var ac := _cached_intersection(positions, values, lattice_indices, a, c, intersection_cache)
+		var ad := _cached_intersection(positions, values, lattice_indices, a, d, intersection_cache)
+		var bc := _cached_intersection(positions, values, lattice_indices, b, c, intersection_cache)
+		var bd := _cached_intersection(positions, values, lattice_indices, b, d, intersection_cache)
 		_emit_triangle(vertices, indices, vertex_lookup, ac, ad, bd, outward_direction)
 		_emit_triangle(vertices, indices, vertex_lookup, ac, bd, bc, outward_direction)
 
@@ -322,6 +332,36 @@ static func _emit_triangle(
 	indices.append(index_a)
 	indices.append(index_b)
 	indices.append(index_c)
+
+
+static func _cached_intersection(
+	positions: Array[Vector3],
+	values: PackedFloat32Array,
+	lattice_indices: PackedInt32Array,
+	corner_a: int,
+	corner_b: int,
+	cache: Dictionary
+) -> Vector3:
+	var lattice_a := int(lattice_indices[corner_a])
+	var lattice_b := int(lattice_indices[corner_b])
+	var low := mini(lattice_a, lattice_b)
+	var high := maxi(lattice_a, lattice_b)
+	var key := "%d:%d" % [low, high]
+	if cache.has(key):
+		return cache[key]
+	var point: Vector3
+	if lattice_a <= lattice_b:
+		point = _intersection(
+			positions[corner_a], positions[corner_b],
+			values[corner_a], values[corner_b]
+		)
+	else:
+		point = _intersection(
+			positions[corner_b], positions[corner_a],
+			values[corner_b], values[corner_a]
+		)
+	cache[key] = point
+	return point
 
 
 static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float) -> Vector3:

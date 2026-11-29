@@ -250,47 +250,55 @@ static func _negative_field_connectivity(
 	ny: int,
 	nz: int
 ) -> Dictionary:
-	var visited := PackedByteArray()
-	visited.resize(field.size())
-	var sizes_6: Array[int] = []
-	var pending: Array[int] = []
-	for start_index in range(field.size()):
-		if visited[start_index] != 0 or field[start_index] >= 0.0:
-			continue
-		visited[start_index] = 1
-		pending.append(start_index)
-		var component_size := 0
-		while not pending.is_empty():
-			var current: int = pending.pop_back()
-			component_size += 1
-			var x := current % nx
-			var yz := current / nx
-			var y := yz % ny
-			var z := yz / ny
-			var neighbors: Array[int] = []
-			if x > 0:
-				neighbors.append(current - 1)
-			if x + 1 < nx:
-				neighbors.append(current + 1)
-			if y > 0:
-				neighbors.append(current - nx)
-			if y + 1 < ny:
-				neighbors.append(current + nx)
-			if z > 0:
-				neighbors.append(current - nx * ny)
-			if z + 1 < nz:
-				neighbors.append(current + nx * ny)
-			for neighbor in neighbors:
-				if visited[neighbor] == 0 and field[neighbor] < 0.0:
-					visited[neighbor] = 1
-					pending.append(neighbor)
-		sizes_6.append(component_size)
-	sizes_6.sort()
-	return {
-		"components_6_connected": sizes_6.size(),
-		"component_sample_counts_6_connected": sizes_6,
+	var result := {
 		"negative_sample_count": _count_negative_samples(field)
 	}
+	for connectivity in [6, 18, 26]:
+		var visited := PackedByteArray()
+		visited.resize(field.size())
+		var component_sizes: Array[int] = []
+		var pending: Array[int] = []
+		for start_index in range(field.size()):
+			if visited[start_index] != 0 or field[start_index] >= 0.0:
+				continue
+			visited[start_index] = 1
+			pending.append(start_index)
+			var component_size := 0
+			while not pending.is_empty():
+				var current: int = pending.pop_back()
+				component_size += 1
+				var x := current % nx
+				var yz := current / nx
+				var y := yz % ny
+				var z := yz / ny
+				for dz in range(-1, 2):
+					for dy in range(-1, 2):
+						for dx in range(-1, 2):
+							var manhattan := absi(dx) + absi(dy) + absi(dz)
+							if manhattan == 0:
+								continue
+							if connectivity == 6 and manhattan != 1:
+								continue
+							if connectivity == 18 and manhattan > 2:
+								continue
+							var neighbor_x := x + dx
+							var neighbor_y := y + dy
+							var neighbor_z := z + dz
+							if neighbor_x < 0 or neighbor_x >= nx:
+								continue
+							if neighbor_y < 0 or neighbor_y >= ny:
+								continue
+							if neighbor_z < 0 or neighbor_z >= nz:
+								continue
+							var neighbor := _field_index(neighbor_x, neighbor_y, neighbor_z, nx, ny)
+							if visited[neighbor] == 0 and field[neighbor] < 0.0:
+								visited[neighbor] = 1
+								pending.append(neighbor)
+			component_sizes.append(component_size)
+		component_sizes.sort()
+		result["components_%d_connected" % connectivity] = component_sizes.size()
+		result["component_sample_counts_%d_connected" % connectivity] = component_sizes
+	return result
 
 
 static func _count_negative_samples(field: PackedFloat32Array) -> int:

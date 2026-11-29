@@ -65,7 +65,7 @@ func _topology(mesh: Mesh) -> Dictionary:
 
 func _run() -> void:
 	print("WOOD_RESOLUTION_SEED_PROBE_V1")
-	print("seed,voxel_m,elapsed_us,mesh_components,open_edges,non_manifold_edges,field_components,negative_samples,vertices,triangles,valid")
+	print("seed,voxel_m,elapsed_us,mesh_components,open_edges,non_manifold_edges,field_components_6,field_components_18,field_components_26,negative_samples,vertices,triangles,valid")
 	var total := 0
 	var valid_count := 0
 	for seed_value in SEEDS:
@@ -81,17 +81,20 @@ func _run() -> void:
 			total += 1
 			if mesh_valid:
 				valid_count += 1
-			print("%d,%.3f,%d,%d,%d,%d,%d,%d,%d,%d,%s" % [
+			print("%d,%.3f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s" % [
 				seed_value, voxel_size, elapsed,
 				int(topology.get("components", -1)),
 				int(topology.get("open_edges", -1)),
 				int(topology.get("non_manifold_edges", -1)),
 				int(field_connectivity.get("components_6_connected", -1)),
+				int(field_connectivity.get("components_18_connected", -1)),
+				int(field_connectivity.get("components_26_connected", -1)),
 				int(field_connectivity.get("negative_sample_count", -1)),
 				int(topology.get("vertices", 0)),
 				int(topology.get("triangles", 0)),
 				str(mesh_valid)
 			])
+			print("FIELD_CONNECTIVITY_%d_%.3f: %s" % [seed_value, voxel_size, JSON.stringify(field_connectivity)])
 			result.clear()
 			wood = null
 			await process_frame

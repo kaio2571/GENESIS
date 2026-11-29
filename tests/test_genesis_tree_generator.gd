@@ -208,7 +208,7 @@ func _run() -> void:
 	_check(int(first.get("branch_count", 0)) == 21, "branch skeleton contains trunk and 20 branch segments")
 	_check(int(first.get("foliage_cluster_count", 0)) == 13, "foliage uses 13 deterministic distribution clusters")
 	_check(int(first.get("leaf_count", 0)) == 130, "foliage contains 130 leaf blades")
-	_check(str(first.get("wood_generation", "")) == "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V2", "wood generation method is explicit")
+	_check(str(first.get("wood_generation", "")) == "SMOOTH_UNION_TETRAHEDRAL_ISOSURFACE_V3", "wood generation method is explicit")
 	_check(bool(first.get("wood_is_single_surface", false)), "generator reports one continuous wood surface")
 
 	var repeated: Dictionary = GenesisTreeGenerator.build_meshes(20261128)

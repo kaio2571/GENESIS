@@ -144,3 +144,8 @@ V8 found that the nine small closed components have centroids inside the signed-
 ## V10 — sampled-field connectivity
 
 V9 maps every detached shell to a secondary twig segment (indices 3, 8, 12, 15, 16, 19 and 20; some segments have more than one shell). This localizes the issue to twig geometry or its sampled implicit field, not the trunk or primary limbs. V10 adds a six-neighbor connected-component count over negative scalar samples before tetrahedral polygonization. If this count is already greater than one, the sampled field itself is disconnected at the current voxel spacing; if it is one, the disconnection is introduced by polygonization or indexed mesh construction. This is diagnostic only; no radii, blend values, voxel spacing, or generated geometry are changed.
+
+
+## V11 — sampled negative-region sizes
+
+V10 found 19 six-neighbor-connected negative regions in the sampled scalar field, while polygonization emitted 10 closed mesh components. Six-neighbor connectivity is a conservative voxel diagnostic: it can split samples that touch only along edges or corners, so the count alone does not prove 19 disconnected continuous surfaces. V11 records the total negative sample count and the sample count of every six-neighbor component, sorted ascending. This distinguishes substantial twig volumes from isolated one/few-voxel fragments without changing geometry.

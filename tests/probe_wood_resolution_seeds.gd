@@ -65,7 +65,7 @@ func _topology(mesh: Mesh) -> Dictionary:
 
 func _run() -> void:
 	print("WOOD_RESOLUTION_SEED_PROBE_V1")
-	print("seed,voxel_m,elapsed_us,mesh_components,open_edges,non_manifold_edges,field_components_6,field_components_18,field_components_26,negative_samples,vertices,triangles,valid")
+	print("seed,voxel_m,elapsed_us,mesh_components,open_edges,non_manifold_edges,field_components_6,field_components_18,field_components_26,field_components_tetrahedral,exact_zero_samples,negative_samples,vertices,triangles,valid")
 	var total := 0
 	var valid_count := 0
 	for seed_value in SEEDS:
@@ -77,6 +77,7 @@ func _run() -> void:
 			var topology := _topology(wood)
 			var diagnostics: Dictionary = result.get("wood_diagnostics", {})
 			var field_connectivity: Dictionary = diagnostics.get("negative_field_connectivity", {})
+			var tetra_connectivity: Dictionary = diagnostics.get("negative_tetrahedral_connectivity", {})
 			var mesh_valid := bool(topology.get("valid", false))
 			total += 1
 			if mesh_valid:
@@ -89,12 +90,24 @@ func _run() -> void:
 				int(field_connectivity.get("components_6_connected", -1)),
 				int(field_connectivity.get("components_18_connected", -1)),
 				int(field_connectivity.get("components_26_connected", -1)),
+				int(tetra_connectivity.get("components", -1)),
+				int(diagnostics.get("exact_zero_samples", -1)),
 				int(field_connectivity.get("negative_sample_count", -1)),
 				int(topology.get("vertices", 0)),
 				int(topology.get("triangles", 0)),
 				str(mesh_valid)
 			])
 			print("FIELD_CONNECTIVITY_%d_%.3f: %s" % [seed_value, voxel_size, JSON.stringify(field_connectivity)])
+			print("TETRA_CONNECTIVITY_%d_%.3f: %s" % [seed_value, voxel_size, JSON.stringify(tetra_connectivity)])
+			print("WOOD_COUNTERS_%d_%.3f: %s" % [seed_value, voxel_size, JSON.stringify({
+				"candidate_triangles": diagnostics.get("candidate_triangles", -1),
+				"emitted_triangles": diagnostics.get("emitted_triangles", -1),
+				"degenerate_area_rejections": diagnostics.get("degenerate_area_rejections", -1),
+				"duplicate_index_rejections": diagnostics.get("duplicate_index_rejections", -1),
+				"near_equal_interpolation_edges": diagnostics.get("near_equal_interpolation_edges", -1),
+				"intersection_cache_hits": diagnostics.get("intersection_cache_hits", -1),
+				"intersection_cache_misses": diagnostics.get("intersection_cache_misses", -1)
+			})])
 			result.clear()
 			wood = null
 			await process_frame

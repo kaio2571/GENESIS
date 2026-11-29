@@ -149,3 +149,10 @@ V9 maps every detached shell to a secondary twig segment (indices 3, 8, 12, 15, 
 ## V11 — sampled negative-region sizes
 
 V10 found 19 six-neighbor-connected negative regions in the sampled scalar field, while polygonization emitted 10 closed mesh components. Six-neighbor connectivity is a conservative voxel diagnostic: it can split samples that touch only along edges or corners, so the count alone does not prove 19 disconnected continuous surfaces. V11 records the total negative sample count and the sample count of every six-neighbor component, sorted ascending. This distinguishes substantial twig volumes from isolated one/few-voxel fragments without changing geometry.
+
+
+## V12 — resolution refinement probe
+
+V11 reports 773 negative samples: one six-neighbor component of 748 samples, five components of two samples, one component of three samples, and twelve isolated single samples. The isolated samples are consistent with under-resolved thin twigs: the smallest skeleton radius is 0.026 m (0.052 m diameter), while the production grid spacing is approximately 0.054–0.055 m. Thus the current grid has roughly one sample interval across the thinnest twig diameter and can represent a twig as isolated sub-voxel negative samples.
+
+V12 makes the wood voxel size an optional second argument to `build_meshes`, preserving the existing 0.055 m default for all current callers. The test suite additionally generates one diagnostic mesh at 0.0275 m target spacing (2x linear refinement, approximately 8x field samples) and prints its topology and field diagnostics. This is an experiment only: production resolution, world generation, placement RNG, and baseline fingerprints are unchanged. The host must report runtime and peak memory as well as whether the connected-component gate improves before adopting the finer grid.

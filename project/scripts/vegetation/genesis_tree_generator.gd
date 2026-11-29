@@ -78,7 +78,12 @@ static func _build_skeleton(rng: RandomNumberGenerator) -> Array[Dictionary]:
 			var side := -1.0 if secondary_index == 0 else 1.0
 			var side_direction := Vector3(-radial.z, 0.0, radial.x) * side
 			var secondary_start := elbow.lerp(tip, 0.32 + float(secondary_index) * 0.34)
-			var secondary_tip := secondary_start + radial * rng.randf_range(0.14, 0.26) + side_direction * rng.randf_range(0.16, 0.30) + Vector3.UP * rng.randf_range(0.20, 0.34)
+			var secondary_tip := (
+				secondary_start
+				+ radial * rng.randf_range(0.14, 0.26)
+				+ side_direction * rng.randf_range(0.16, 0.30)
+				+ Vector3.UP * rng.randf_range(0.20, 0.34)
+			)
 			_add_segment(
 				segments, secondary_start, secondary_tip, 0.040, 0.026,
 				secondary_parent, 0.34, rng.randf_range(0.0, TAU)
@@ -256,9 +261,18 @@ static func _intersection(a: Vector3, b: Vector3, value_a: float, value_b: float
 
 static func _estimate_normal(point: Vector3, segments: Array[Dictionary]) -> Vector3:
 	const EPSILON := 0.012
-	var dx := _wood_distance(point + Vector3.RIGHT * EPSILON, segments) 		- _wood_distance(point - Vector3.RIGHT * EPSILON, segments)
-	var dy := _wood_distance(point + Vector3.UP * EPSILON, segments) 		- _wood_distance(point - Vector3.UP * EPSILON, segments)
-	var dz := _wood_distance(point + Vector3.BACK * EPSILON, segments) 		- _wood_distance(point - Vector3.BACK * EPSILON, segments)
+	var dx := (
+		_wood_distance(point + Vector3.RIGHT * EPSILON, segments)
+		- _wood_distance(point - Vector3.RIGHT * EPSILON, segments)
+	)
+	var dy := (
+		_wood_distance(point + Vector3.UP * EPSILON, segments)
+		- _wood_distance(point - Vector3.UP * EPSILON, segments)
+	)
+	var dz := (
+		_wood_distance(point + Vector3.BACK * EPSILON, segments)
+		- _wood_distance(point - Vector3.BACK * EPSILON, segments)
+	)
 	var normal := Vector3(dx, dy, dz).normalized()
 	return normal if normal.length_squared() > 0.5 else Vector3.UP
 

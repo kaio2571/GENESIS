@@ -1,6 +1,6 @@
 # GenesisTreeGenerator v0.2
 
-**Status:** implemented on `feature/procedural-tree-geometry-v1`; local Godot 4.7.2 validation required.  
+**Status:** experimental implementation on `feature/procedural-tree-geometry-v1`; local Godot 4.7.2 validation required. The first topology run found 3,944 open edges and 11 connected components. A 0.1 mm isovalue bias is being tested as a targeted degeneracy mitigation; it is not yet validated.  
 **Scope:** continuous woody structure, deterministic branch hierarchy, and leaf-blade geometry for the temperate prototype.
 
 ## Why v0.1 was rejected
@@ -24,10 +24,11 @@ The render mesh is not assembled from visible overlapping cylinders. Instead:
 2. Segment fields are combined using polynomial smooth-min union.
 3. The resulting scalar field is sampled on a bounded, regular 3D grid.
 4. The zero isosurface is extracted using a consistent six-tetrahedra cube decomposition.
-5. Triangle winding is oriented from the tetrahedron's inside/outside field samples.
-6. Isosurface intersections are quantized to a 10-micrometre weld tolerance; SurfaceTool indexing merges coincident vertices, then generates shared smooth normals from indexed topology.
+5. The sampled scalar field is shifted outward by a 0.1 mm isovalue bias to avoid exact-zero lattice samples and ambiguous tetrahedron classification.
+6. Triangle winding is oriented from the tetrahedron's inside/outside field samples.
+7. Isosurface intersections are quantized to a 10-micrometre weld tolerance and merged through an explicit shared-vertex lookup. Vertex normals are accumulated from adjacent triangle faces.
 
-This produces one smooth, indexed wood surface in which trunk and branch junctions are geometrically fused. It is a deterministic implicit-surface approximation, not a full botanical growth solver.
+This is intended to produce one smooth, indexed wood surface in which trunk and branch junctions are geometrically fused. The closed-manifold and single-component conditions remain acceptance gates; they have not passed local validation yet. It is a deterministic implicit-surface approximation, not a full botanical growth solver.
 
 ### Foliage
 
@@ -78,7 +79,7 @@ The updated tests cover:
 - finite, normalized wood and leaf normals;
 - individual leaf-blade geometry;
 - deterministic same-seed output;
-- changed geometry for an alternate seed;
+- changed geometry for an alternate seed, verified by comparing vertex/index-array signatures;
 - 21-segment branch hierarchy;
 - valid parent references and bounded stiffness;
 - world integration of indexed wood and leaf geometry;

@@ -119,3 +119,8 @@ The isosurface extractor now caches every edge intersection by the canonical pai
 ## V5 numerical diagnostics
 
 V4 produced exactly the same vertex, triangle, boundary-edge and connected-component counts as V3, so canonical edge caching did not address the observed defect. V5 adds extraction counters for candidate/emitted triangles, degenerate-area and duplicate-index rejections, near-equal scalar edge interpolation, exact/near-zero grid samples, and cache hit/miss counts. It also removes the arbitrary 1e-6 denominator cutoff in edge interpolation: the midpoint fallback is now used only when the denominator is exactly zero. This is an isolated numerical correction, not yet validated on the host. The new diagnostics are intended to identify whether remaining boundary defects arise from degenerate facets, scalar samples near the isovalue, or topology/connectivity in the sampled field.
+
+
+## V6 facet-preservation experiment
+
+V5 ruled out the 1e-6 interpolation denominator fallback and near-isovalue grid samples for the observed run (zero near-equal interpolation edges, zero exact-zero samples, and zero samples within 1e-6). It recorded 31 candidate triangles rejected by the face-area threshold, alongside 39 open mesh edges. V6 lowers the rejection threshold from squared cross-product magnitude 1e-14 to 1e-24, preserving much smaller nonzero facets to test whether discarded facets caused the boundary. This is a diagnostic experiment: tiny facets may be numerically ill-conditioned, so manifold closure and component counts must be checked together. No quality claim is made before local validation.

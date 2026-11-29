@@ -300,7 +300,8 @@ static func _polygonize_tetra(
 			_cached_intersection(positions, values, lattice_indices, a, outside[0], intersection_cache, counters),
 			_cached_intersection(positions, values, lattice_indices, a, outside[1], intersection_cache, counters),
 			_cached_intersection(positions, values, lattice_indices, a, outside[2], intersection_cache, counters),
-			outward_direction
+			outward_direction,
+			counters
 		)
 	elif inside.size() == 3:
 		var a := outside[0]
@@ -309,7 +310,8 @@ static func _polygonize_tetra(
 			_cached_intersection(positions, values, lattice_indices, a, inside[0], intersection_cache, counters),
 			_cached_intersection(positions, values, lattice_indices, a, inside[1], intersection_cache, counters),
 			_cached_intersection(positions, values, lattice_indices, a, inside[2], intersection_cache, counters),
-			outward_direction
+			outward_direction,
+			counters
 		)
 	else:
 		var a := inside[0]
@@ -387,6 +389,8 @@ static func _cached_intersection(
 		counters["intersection_cache_hits"] = int(counters["intersection_cache_hits"]) + 1
 		return cache[key]
 	counters["intersection_cache_misses"] = int(counters["intersection_cache_misses"]) + 1
+	if absf(values[corner_a] - values[corner_b]) <= 0.000001:
+		counters["near_equal_interpolation_edges"] = int(counters["near_equal_interpolation_edges"]) + 1
 	var point: Vector3
 	if lattice_a <= lattice_b:
 		point = _intersection(

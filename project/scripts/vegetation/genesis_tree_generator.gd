@@ -286,7 +286,7 @@ static func _build_leaf_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
 
 	for cluster_index in range(FOLIAGE_CLUSTER_COUNT):
 		var angle := TAU * float(cluster_index) / float(FOLIAGE_CLUSTER_COUNT)
-		var ring := 0.68 if cluster_index < 9 else 0.34
+		var ring := 0.48 if cluster_index < 9 else 0.24
 		var center := Vector3(
 			cos(angle) * ring,
 			rng.randf_range(-0.24, 0.28) + (0.30 if cluster_index >= 9 else 0.0),
@@ -294,7 +294,7 @@ static func _build_leaf_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
 		)
 		for _leaf_index in range(LEAVES_PER_CLUSTER):
 			var offset := Vector3(
-				rng.randf_range(-0.16, 0.16),
+				rng.randf_range(-0.12, 0.12),
 				rng.randf_range(-0.16, 0.16),
 				rng.randf_range(-0.16, 0.16)
 			)
@@ -304,8 +304,8 @@ static func _build_leaf_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
 				rng.randf_range(0.35, 1.0),
 				rng.randf_range(-0.55, 0.55)
 			).normalized()
-			var length := rng.randf_range(0.16, 0.27)
-			var width := rng.randf_range(0.035, 0.060)
+			var length := rng.randf_range(0.13, 0.21)
+			var width := rng.randf_range(0.025, 0.045)
 			_append_leaf(tool, base, base + direction * length, width)
 
 	return tool.commit() as ArrayMesh

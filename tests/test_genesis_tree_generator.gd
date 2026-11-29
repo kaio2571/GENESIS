@@ -323,7 +323,7 @@ func _run() -> void:
 
 	# Resolution sweep: find the coarsest grid that preserves one closed,
 	# connected wood surface. Production default remains unchanged.
-	for voxel_size_m in [0.045, 0.040, 0.035, 0.030, 0.0275]:
+	for voxel_size_m in [0.045, 0.044, 0.043, 0.042, 0.041, 0.040]:
 		build_started_usec = Time.get_ticks_usec()
 		var refined: Dictionary = GenesisTreeGenerator.build_meshes(20261128, voxel_size_m)
 		var elapsed_usec := Time.get_ticks_usec() - build_started_usec

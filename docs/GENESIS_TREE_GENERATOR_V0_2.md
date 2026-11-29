@@ -124,3 +124,8 @@ V4 produced exactly the same vertex, triangle, boundary-edge and connected-compo
 ## V6 facet-preservation experiment
 
 V5 ruled out the 1e-6 interpolation denominator fallback and near-isovalue grid samples for the observed run (zero near-equal interpolation edges, zero exact-zero samples, and zero samples within 1e-6). It recorded 31 candidate triangles rejected by the face-area threshold, alongside 39 open mesh edges. V6 lowers the rejection threshold from squared cross-product magnitude 1e-14 to 1e-24, preserving much smaller nonzero facets to test whether discarded facets caused the boundary. This is a diagnostic experiment: tiny facets may be numerically ill-conditioned, so manifold closure and component counts must be checked together. No quality claim is made before local validation.
+
+
+## V6 host result and V7 connectivity diagnostics
+
+Host validation of V6 reported 10,232 emitted triangles, zero rejected degenerate facets, zero open edges, zero non-manifold edges, and 10 connected components. The manifold-closure gate now passes; the single-component gate still fails. V7 adds per-component vertex counts and axis-aligned bounds to distinguish detached branch shells from local extraction artifacts. The geometry algorithm is unchanged in this diagnostic step.

@@ -78,7 +78,7 @@ static func _build_skeleton(rng: RandomNumberGenerator) -> Array[Dictionary]:
 			var side := -1.0 if secondary_index == 0 else 1.0
 			var side_direction := Vector3(-radial.z, 0.0, radial.x) * side
 			var secondary_start := elbow.lerp(tip, 0.32 + float(secondary_index) * 0.34)
-			var secondary_tip := secondary_start 				+ radial * rng.randf_range(0.14, 0.26) 				+ side_direction * rng.randf_range(0.16, 0.30) 				+ Vector3.UP * rng.randf_range(0.20, 0.34)
+			var secondary_tip := secondary_start + radial * rng.randf_range(0.14, 0.26) + side_direction * rng.randf_range(0.16, 0.30) + Vector3.UP * rng.randf_range(0.20, 0.34)
 			_add_segment(
 				segments, secondary_start, secondary_tip, 0.027, 0.008,
 				secondary_parent, 0.34, rng.randf_range(0.0, TAU)

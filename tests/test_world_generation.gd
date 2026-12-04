@@ -176,6 +176,30 @@ func _run() -> void:
     _check(trunks_a != null and trunks_b != null and trunks_c != null,
         "vegetation nodes exist")
 
+    var crowns_a := a.get_node_or_null("TreeCanopies") as MultiMeshInstance3D
+    var crowns_b := b.get_node_or_null("TreeCanopies") as MultiMeshInstance3D
+    _check(crowns_a != null and crowns_b != null, "procedural foliage nodes exist")
+    _check(
+        trunks_a != null and trunks_a.multimesh != null
+        and trunks_a.multimesh.mesh != null
+        and trunks_a.multimesh.mesh.get_surface_count() > 0,
+        "tree trunk mesh contains generated branching geometry"
+    )
+    _check(
+        crowns_a != null and crowns_a.multimesh != null
+        and crowns_a.multimesh.mesh != null
+        and crowns_a.multimesh.mesh.get_surface_count() > 0,
+        "tree canopy mesh contains generated leaf-blade geometry"
+    )
+    if trunks_a != null and trunks_a.multimesh != null and trunks_a.multimesh.mesh != null:
+        var wood_arrays: Array = trunks_a.multimesh.mesh.surface_get_arrays(0)
+        var wood_indices: PackedInt32Array = wood_arrays[Mesh.ARRAY_INDEX]
+        _check(wood_indices.size() > 0, "world uses indexed continuous wood geometry")
+    if crowns_a != null and crowns_a.multimesh != null and crowns_a.multimesh.mesh != null:
+        var foliage_arrays: Array = crowns_a.multimesh.mesh.surface_get_arrays(0)
+        var foliage_vertices: PackedVector3Array = foliage_arrays[Mesh.ARRAY_VERTEX]
+        _check(foliage_vertices.size() >= 1000, "world foliage is composed of individual leaf blades")
+
     var vegetation_a: Dictionary = metrics.get("vegetation_data", {})
     var vegetation_b: Dictionary = repeated.get("vegetation_data", {})
     var vegetation_c: Dictionary = changed.get("vegetation_data", {})
